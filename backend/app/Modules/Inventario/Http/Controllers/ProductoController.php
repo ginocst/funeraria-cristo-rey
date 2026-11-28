@@ -3,6 +3,7 @@
 namespace App\Modules\Inventario\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Finanzas\Application\ComprasMercaderia;
 use App\Modules\Inventario\Domain\Stock;
 use App\Modules\Inventario\Infrastructure\Models\MovimientoStock;
 use App\Modules\Inventario\Infrastructure\Models\Producto;
@@ -29,7 +30,7 @@ class ProductoController extends Controller
         store as crudStore;
     }
 
-    public function __construct(private IAuditoria $auditoria, private IEventos $eventos) {}
+    public function __construct(private IAuditoria $auditoria, private IEventos $eventos, private ComprasMercaderia $compras) {}
 
     protected function modelo(): string
     {
@@ -112,7 +113,7 @@ class ProductoController extends Controller
         return $datos;
     }
 
-    /** Ingreso de mercadería (cualquier rol con permiso): suma stock y deja el movimiento */
+    /** Ingreso de mercadería: suma stock, deja el movimiento y anota la compra */
     public function ingresar(Request $request, int $id): JsonResponse
     {
         $datos = $request->validate([
@@ -120,10 +121,20 @@ class ProductoController extends Controller
             'proveedor_id' => ['nullable', 'integer', Rule::exists('proveedores', 'id')->whereNull('deleted_at')],
             'documento' => ['nullable', 'string', 'max:60'],
             'motivo' => ['nullable', 'string', 'max:250'],
+            'costo_unitario' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            // Solo la usa quien registra el gasto de inmediato; sin ella se toma su sucursal
+            'sucursal_id' => ['nullable', 'integer', Rule::exists('sucursales', 'id')->whereNull('deleted_at')],
         ]);
-        $producto = DB::transaction(function () use ($id, $datos) {
+        $producto = DB::transaction(function () use ($id, $datos, $request) {
             $producto = Producto::whereKey($id)->lockForUpdate()->firstOrFail();
-            $this->moverStock($producto, $datos['cantidad'], 'ingreso', $datos['motivo'] ?? 'Ingreso de mercadería', $datos['proveedor_id'] ?? $producto->proveedor_id, $datos['documento'] ?? null);
+            $movimiento = $this->moverStock($producto, $datos['cantidad'], 'ingreso', $datos['motivo'] ?? 'Ingreso de mercadería', $datos['proveedor_id'] ?? $producto->proveedor_id, $datos['documento'] ?? null);
+            $this->compras->registrar(
+                $movimiento,
+                $producto,
+                $request->user(),
+                isset($datos['costo_unitario']) ? (int) $datos['costo_unitario'] : null,
+                isset($datos['sucursal_id']) ? (int) $datos['sucursal_id'] : null,
+            );
 
             return $producto;
         });
@@ -241,11 +252,11 @@ class ProductoController extends Controller
         return response()->json(null, 204);
     }
 
-    private function moverStock(Producto $producto, int $cantidad, string $tipo, string $motivo, ?int $proveedorId, ?string $documento): void
+    private function moverStock(Producto $producto, int $cantidad, string $tipo, string $motivo, ?int $proveedorId, ?string $documento): MovimientoStock
     {
         $producto->stock = $cantidad > 0 ? Stock::reponer($producto->stock, $cantidad) : Stock::descontar($producto->stock, -$cantidad, $producto->nombre);
         $producto->save();
-        MovimientoStock::create([
+        $movimiento = MovimientoStock::create([
             'producto_id' => $producto->id,
             'proveedor_id' => $proveedorId,
             'tipo' => $tipo,
@@ -257,5 +268,7 @@ class ProductoController extends Controller
         if ($cantidad < 0 && Stock::esCritico($producto->stock, $producto->umbral_minimo)) {
             $this->eventos->publicar('stock.critico', ['producto_id' => $producto->id, 'producto' => $producto->nombre, 'stock' => $producto->stock]);
         }
+
+        return $movimiento;
     }
 }

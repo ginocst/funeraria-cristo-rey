@@ -24,19 +24,25 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { api, type Pagina } from "../../api/cliente";
-import type { MovimientoStock, Producto, Proveedor } from "../../api/tipos";
+import type {
+  MovimientoStock,
+  Producto,
+  Proveedor,
+  Sucursal,
+} from "../../api/tipos";
 import { colores } from "../../app/tema";
 import { useSesion } from "../../auth/Sesion";
 import { P } from "../../auth/permisos";
 import { PantallaCrud } from "../../components/Crud";
 import { Encabezado } from "../../components/Encabezado";
 import { StockChip, TIPOS_PRODUCTO } from "../../components/Estados";
+import { Exportables } from "../../components/Exportables";
 import { FormularioDialogo } from "../../components/Formulario";
 import { useAvisar } from "../../components/Notificador";
 import { Seccion } from "../../components/Seccion";
 import { DosLineas, Tabla } from "../../components/Tabla";
 import { GaleriaFotos } from "./GaleriaFotos";
-import { fechaHora, pesos } from "../../lib/formato";
+import { ahoraLocal, fechaHora, pesos } from "../../lib/formato";
 
 /** Medida en centímetros: vacía (sin dato) o entre 1 y 400 */
 const medida = z
@@ -73,6 +79,14 @@ const esquemaIngreso = z.object({
     .transform((v) => (v === "" ? null : v)),
   documento: z.string().max(60),
   motivo: z.string().max(250),
+  costo_unitario: z
+    .union([z.number().int().min(1).max(100_000_000), z.literal("")], {
+      message: "Entre $1 y $100.000.000",
+    })
+    .transform((v) => (v === "" ? null : v)),
+  sucursal_id: z
+    .union([z.number(), z.literal("")])
+    .transform((v) => (v === "" ? null : v)),
 });
 
 const esquemaAjuste = z.object({
@@ -222,7 +236,7 @@ function Movimientos() {
 
 /** Inventario de urnas, ataúdes y elementos, con stock, proveedor, foto y movimientos */
 export default function Inventario() {
-  const { puede } = useSesion();
+  const { sesion, puede } = useSesion();
   const qc = useQueryClient();
   const avisar = useAvisar();
   const [params, setParams] = useSearchParams();
@@ -253,11 +267,29 @@ export default function Inventario() {
     })),
   ];
 
+  // Quien gestiona los gastos registra la compra de inmediato; los demás la dejan por validar
+  const registraGastos = puede(P.gastos);
+  const sucursales = useQuery({
+    queryKey: ["sucursales", "todas"],
+    queryFn: async () =>
+      (
+        await api.get<Pagina<Sucursal>>("/sucursales", {
+          params: { por_pagina: 50 },
+        })
+      ).data.data,
+    enabled: registraGastos,
+  });
+
   const refrescar = () =>
     Promise.all(
-      ["productos", "movimientos", "panel"].map((k) =>
-        qc.invalidateQueries({ queryKey: [k] }),
-      ),
+      [
+        "productos",
+        "movimientos",
+        "panel",
+        "gastos",
+        "compras-pendientes",
+        "reporte",
+      ].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
 
   return (
@@ -265,6 +297,15 @@ export default function Inventario() {
       <Encabezado
         titulo="Inventario"
         descripcion="Stock de urnas, ataúdes y elementos. El stock se descuenta al aceptar una solicitud y se repone si se cancela."
+        acciones={
+          puede(P.reportesOperativos) && (
+            <Exportables
+              titulo="Stock actual"
+              ruta="/inventario/stock"
+              archivo={`stock-${ahoraLocal().format("YYYY-MM-DD")}`}
+            />
+          )
+        }
       />
       <Tabs
         value={pestana}
@@ -618,6 +659,29 @@ export default function Inventario() {
             ancho: "medio",
           },
           { nombre: "documento", etiqueta: "Factura o guía", ancho: "medio" },
+          {
+            nombre: "costo_unitario",
+            etiqueta: "Costo por unidad (opcional)",
+            tipo: "pesos",
+            ancho: registraGastos ? "medio" : "completo",
+            ayuda: registraGastos
+              ? "Si lo indica, el gasto se registra de inmediato."
+              : "Lo que costó cada una, si lo sabe. La administración lo revisará.",
+          },
+          ...(registraGastos
+            ? [
+                {
+                  nombre: "sucursal_id" as const,
+                  etiqueta: "Sucursal del gasto",
+                  tipo: "seleccion" as const,
+                  ancho: "medio" as const,
+                  opciones: (sucursales.data ?? []).map((s) => ({
+                    valor: s.id,
+                    etiqueta: s.nombre,
+                  })),
+                },
+              ]
+            : []),
           ...(puede(P.proveedoresVer)
             ? [
                 {
@@ -635,6 +699,8 @@ export default function Inventario() {
           proveedor_id: ingreso?.proveedor_id ?? "",
           documento: "",
           motivo: "",
+          costo_unitario: "",
+          sucursal_id: sesion?.sucursal?.id ?? "",
         }}
         textoGuardar="Registrar ingreso"
         alCerrar={() => setIngreso(null)}
@@ -645,7 +711,13 @@ export default function Inventario() {
             motivo: d.motivo || null,
           });
           await refrescar();
-          avisar("Ingreso registrado");
+          avisar(
+            !registraGastos
+              ? "Ingreso registrado. La administración validará el costo"
+              : d.costo_unitario === null
+                ? "Ingreso registrado. El costo queda por validar en Gastos"
+                : "Ingreso y gasto registrados",
+          );
           setIngreso(null);
         }}
       />

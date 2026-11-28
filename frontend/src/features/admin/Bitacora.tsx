@@ -58,6 +58,14 @@ const ACCIONES: Record<string, string> = {
   solicitar_dias_libres: "Pidió días libres",
   aprobar_dias_libres: "Aprobó días libres",
   rechazar_dias_libres: "Rechazó días libres",
+  validar_compra: "Validó una compra",
+  descartar_compra: "Descartó una compra",
+  reabrir_compra: "Reabrió una compra",
+  anular_ingreso: "Anuló un ingreso de mercadería",
+  reporte_gastos_pdf: "Generó los gastos en PDF",
+  reporte_gastos_excel: "Generó los gastos en Excel",
+  reporte_stock_pdf: "Generó el stock en PDF",
+  reporte_stock_excel: "Generó el stock en Excel",
 };
 
 function Detalle({ a }: { a: Auditoria }) {
@@ -172,6 +180,7 @@ export default function Bitacora() {
               "salas_velatorias",
               "categorias_organizacion",
               "gastos",
+              "compras_mercaderia",
               "usuarios",
               "archivos",
               "parametros",

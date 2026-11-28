@@ -1,18 +1,24 @@
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import type { ServicioDelDia } from "../../api/tipos";
 import { colores } from "../../app/tema";
 import { ahoraLocal, aLocal, hora } from "../../lib/formato";
 
-const INICIO = 6; // 06:00
-const FIN = 24; // 24:00
-const HORAS = FIN - INICIO;
+const HORAS = 24;
+/** En pantallas angostas la línea no se comprime más que esto: se recorre deslizando */
+const ANCHO_MINIMO = 620;
 
-/** Posición de un instante dentro de la ventana de 00:00 a 24:00 horas */
+/** En el teléfono los textos quedan fijos a la vista mientras la línea se desliza */
+const textoFijo = {
+  position: { xs: "sticky", md: "static" },
+  left: 0,
+  width: { xs: "100cqw", md: "auto" },
+} as const;
+
+/** Posición de un instante dentro del día, de 00:00 a 24:00 horas */
 function posicion(valor: string, base: ReturnType<typeof ahoraLocal>) {
-  const d = aLocal(valor)!;
-  const horas = d.diff(base, "minute") / 60 - INICIO;
+  const horas = aLocal(valor)!.diff(base, "minute") / 60;
   return Math.min(100, Math.max(0, (horas / HORAS) * 100));
 }
 
@@ -55,10 +61,16 @@ export function LineaDelDia({ servicios }: { servicios: ServicioDelDia[] }) {
   }, []);
   const base = ahora.startOf("day");
   const pAhora = posicion(ahora.toISOString(), base);
-  const marcas = Array.from(
-    { length: HORAS / 3 + 1 },
-    (_, i) => INICIO + i * 3,
-  );
+  const marcas = Array.from({ length: HORAS / 3 + 1 }, (_, i) => i * 3);
+
+  // Si hay que deslizar, se abre mostrando la hora actual
+  const deslizador = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const caja = deslizador.current;
+    if (!caja) return;
+    const horas = ahoraLocal().diff(ahoraLocal().startOf("day"), "minute") / 60;
+    caja.scrollLeft = (caja.scrollWidth * horas) / HORAS - caja.clientWidth / 2;
+  }, [servicios.length]);
 
   if (!servicios.length) {
     return (
@@ -70,175 +82,210 @@ export function LineaDelDia({ servicios }: { servicios: ServicioDelDia[] }) {
 
   return (
     <Box>
-      {/* Escala de horas */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "220px 1fr" },
-          columnGap: 2,
-        }}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: { xs: "block", sm: "none" }, mb: 1 }}
       >
-        <Box sx={{ display: { xs: "none", md: "block" } }} />
-        <Box sx={{ position: "relative", height: 20, mb: 0.5 }}>
-          {marcas.map((h) => (
-            <Typography
-              key={h}
-              variant="caption"
-              color="text.secondary"
-              sx={{
-                position: "absolute",
-                left: `${((h - INICIO) / HORAS) * 100}%`,
-                transform:
-                  h === FIN
-                    ? "translateX(-100%)"
-                    : h === INICIO
-                      ? "none"
-                      : "translateX(-50%)",
-              }}
-            >
-              {String(h % 24).padStart(2, "0")}:00
-            </Typography>
-          ))}
-        </Box>
-      </Box>
-
-      <Stack spacing={2.25}>
-        {servicios.map((s) => {
-          const desdeAyer = aLocal(s.velatorio_inicio)!.isBefore(
-            base.add(INICIO, "hour"),
-          );
-          const pVel = posicion(s.velatorio_inicio, base);
-          const pPres = posicion(s.presentacion, base);
-          const pTras = posicion(s.traslado_at, base);
-          const pFin = posicion(s.fin, base);
-          const estado = estadoActual(s, ahora);
-          return (
+        Deslice hacia los lados para ver todo el día.
+      </Typography>
+      <Box
+        ref={deslizador}
+        data-desliza
+        tabIndex={0}
+        role="region"
+        aria-label="Línea de tiempo de hoy"
+        sx={{ overflowX: "auto", containerType: "inline-size", pb: 0.5 }}
+      >
+        <Box sx={{ minWidth: { xs: ANCHO_MINIMO, md: 0 } }}>
+          {/* Escala de horas */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "220px 1fr" },
+              columnGap: 2,
+            }}
+          >
+            <Box sx={{ display: { xs: "none", md: "block" } }} />
             <Box
-              key={s.id}
               sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", md: "220px 1fr" },
-                columnGap: 2,
-                rowGap: 0.75,
-                alignItems: "center",
+                position: "relative",
+                height: 20,
+                mb: 0.5,
+                containerType: "inline-size",
               }}
             >
-              <Box sx={{ minWidth: 0 }}>
+              {marcas.map((h) => (
                 <Typography
-                  component={RouterLink}
-                  to={`/solicitudes/${s.id}`}
-                  variant="body2"
+                  key={h}
+                  variant="caption"
+                  color="text.secondary"
                   sx={{
-                    fontWeight: 600,
-                    color: "text.primary",
-                    textDecoration: "none",
-                    "&:hover": { color: "primary.main" },
-                    display: "block",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    position: "absolute",
+                    left: `${(h / HORAS) * 100}%`,
+                    // Si la línea es corta, las horas van cada seis para que no se junten
+                    "@container (max-width: 520px)": {
+                      display: h % 6 ? "none" : "block",
+                    },
+                    transform:
+                      h === HORAS
+                        ? "translateX(-100%)"
+                        : h === 0
+                          ? "none"
+                          : "translateX(-50%)",
                   }}
                 >
-                  {s.difunto}
+                  {String(h).padStart(2, "0")}:00
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {s.codigo}
-                </Typography>
-              </Box>
-              <Box>
+              ))}
+            </Box>
+          </Box>
+
+          <Stack spacing={2.25}>
+            {servicios.map((s) => {
+              const desdeAyer = aLocal(s.velatorio_inicio)!.isBefore(base);
+              const pVel = posicion(s.velatorio_inicio, base);
+              const pPres = posicion(s.presentacion, base);
+              const pTras = posicion(s.traslado_at, base);
+              const pFin = posicion(s.fin, base);
+              const estado = estadoActual(s, ahora);
+              return (
                 <Box
+                  key={s.id}
                   sx={{
-                    position: "relative",
-                    height: 26,
-                    borderRadius: 1,
-                    bgcolor: "#F1EEF0",
-                    backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${100 / (HORAS / 3)}% - 1px), ${colores.linea} calc(${100 / (HORAS / 3)}% - 1px) calc(${100 / (HORAS / 3)}%))`,
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", md: "220px 1fr" },
+                    columnGap: 2,
+                    rowGap: 0.75,
+                    alignItems: "center",
                   }}
                 >
-                  <Tooltip
-                    title={`Velatorio en ${s.lugar_velatorio}${desdeAyer ? " (comenzó antes de las 06:00)" : ""}`}
-                  >
-                    <Box
+                  <Box sx={{ minWidth: 0, ...textoFijo }}>
+                    <Typography
+                      component={RouterLink}
+                      to={`/solicitudes/${s.id}`}
+                      variant="body2"
                       sx={{
-                        position: "absolute",
-                        top: 5,
-                        bottom: 5,
-                        left: `${pVel}%`,
-                        width: `${Math.max(pPres - pVel, 0.5)}%`,
-                        bgcolor: colores.rosaCeniza,
-                        borderRadius: desdeAyer ? "0 4px 4px 0" : 1,
-                      }}
-                    />
-                  </Tooltip>
-                  <Tooltip
-                    title={`Traslado a las ${hora(s.traslado_at)}: equipo desde las ${hora(s.presentacion)} hasta las ${hora(s.fin)} aprox.`}
-                  >
-                    <Box
-                      sx={{
-                        position: "absolute",
-                        top: 2,
-                        bottom: 2,
-                        left: `${pPres}%`,
-                        width: `${Math.max(pFin - pPres, 0.8)}%`,
-                        bgcolor: colores.vino,
-                        borderRadius: 1,
-                        boxShadow: "0 0 0 2px #fff",
+                        fontWeight: 600,
+                        color: "text.primary",
+                        textDecoration: "none",
+                        "&:hover": { color: "primary.main" },
+                        display: "block",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
                       }}
                     >
+                      {s.difunto}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {s.codigo}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Box
+                      sx={{
+                        position: "relative",
+                        height: 26,
+                        borderRadius: 1,
+                        bgcolor: "#F1EEF0",
+                        backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${100 / (HORAS / 3)}% - 1px), ${colores.linea} calc(${100 / (HORAS / 3)}% - 1px) calc(${100 / (HORAS / 3)}%))`,
+                      }}
+                    >
+                      {/* Lo que cae fuera de hoy no se dibuja */}
+                      {pVel < 100 && pPres > 0 && (
+                        <Tooltip
+                          title={`Velatorio en ${s.lugar_velatorio}${desdeAyer ? " (comenzó ayer)" : ""}`}
+                        >
+                          <Box
+                            sx={{
+                              position: "absolute",
+                              top: 5,
+                              bottom: 5,
+                              left: `${pVel}%`,
+                              width: `${Math.max(pPres - pVel, 0.5)}%`,
+                              bgcolor: colores.rosaCeniza,
+                              borderRadius: desdeAyer ? "0 4px 4px 0" : 1,
+                            }}
+                          />
+                        </Tooltip>
+                      )}
+                      {pPres < 100 && pFin > 0 && (
+                        <Tooltip
+                          title={`Traslado a las ${hora(s.traslado_at)}: equipo desde las ${hora(s.presentacion)} hasta las ${hora(s.fin)} aprox.`}
+                        >
+                          <Box
+                            sx={{
+                              position: "absolute",
+                              top: 2,
+                              bottom: 2,
+                              left: `${pPres}%`,
+                              width: `${Math.max(pFin - pPres, 0.8)}%`,
+                              bgcolor: colores.vino,
+                              borderRadius: 1,
+                              boxShadow: "0 0 0 2px #fff",
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                position: "absolute",
+                                top: 3,
+                                bottom: 3,
+                                left: `${((pTras - pPres) / Math.max(pFin - pPres, 0.8)) * 100}%`,
+                                width: 2,
+                                bgcolor: "#fff",
+                                opacity: 0.85,
+                              }}
+                            />
+                          </Box>
+                        </Tooltip>
+                      )}
                       <Box
+                        aria-hidden
                         sx={{
                           position: "absolute",
-                          top: 3,
-                          bottom: 3,
-                          left: `${((pTras - pPres) / Math.max(pFin - pPres, 0.8)) * 100}%`,
+                          top: -4,
+                          bottom: -4,
+                          left: `${pAhora}%`,
                           width: 2,
-                          bgcolor: "#fff",
-                          opacity: 0.85,
+                          bgcolor: colores.serie2,
+                          borderRadius: 1,
                         }}
                       />
                     </Box>
-                  </Tooltip>
-                  <Box
-                    aria-hidden
-                    sx={{
-                      position: "absolute",
-                      top: -4,
-                      bottom: -4,
-                      left: `${pAhora}%`,
-                      width: 2,
-                      bgcolor: colores.serie2,
-                      borderRadius: 1,
-                    }}
-                  />
-                </Box>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    mt: 0.75,
-                    color: estado.enCurso ? "text.primary" : "text.secondary",
-                  }}
-                >
-                  {estado.enCurso && (
-                    <Box
-                      component="span"
+                    <Typography
+                      variant="body2"
                       sx={{
-                        display: "inline-block",
-                        width: 7,
-                        height: 7,
-                        borderRadius: "50%",
-                        bgcolor: colores.serie2,
-                        mr: 1,
-                        verticalAlign: "middle",
+                        mt: 0.75,
+                        color: estado.enCurso
+                          ? "text.primary"
+                          : "text.secondary",
+                        ...textoFijo,
                       }}
-                    />
-                  )}
-                  {estado.texto}
-                </Typography>
-              </Box>
-            </Box>
-          );
-        })}
-      </Stack>
+                    >
+                      {estado.enCurso && (
+                        <Box
+                          component="span"
+                          sx={{
+                            display: "inline-block",
+                            width: 7,
+                            height: 7,
+                            borderRadius: "50%",
+                            bgcolor: colores.serie2,
+                            mr: 1,
+                            verticalAlign: "middle",
+                          }}
+                        />
+                      )}
+                      {estado.texto}
+                    </Typography>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Stack>
+        </Box>
+      </Box>
 
       <Stack
         direction="row"
@@ -246,10 +293,7 @@ export function LineaDelDia({ servicios }: { servicios: ServicioDelDia[] }) {
         sx={{ mt: 2.5, flexWrap: "wrap", gap: 1, color: "text.secondary" }}
       >
         <Leyenda color={colores.rosaCeniza} texto="Velatorio" />
-        <Leyenda
-          color={colores.vino}
-          texto="Vehículo y equipo comprometidos"
-        />
+        <Leyenda color={colores.vino} texto="Vehículo y equipo comprometidos" />
         <Leyenda
           color={colores.serie2}
           texto={`Ahora, ${ahora.format("HH:mm")}`}

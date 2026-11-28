@@ -244,7 +244,11 @@ export default function Salas() {
         esquema={esquemaSala}
         campos={[
           { nombre: "nombre", etiqueta: "Nombre" },
-          { nombre: "direccion", etiqueta: "Dirección" },
+          {
+            nombre: "direccion",
+            etiqueta: "Dirección",
+            ayuda: "Calle y numeración",
+          },
           {
             nombre: "capacidad",
             etiqueta: "Capacidad en personas (opcional)",

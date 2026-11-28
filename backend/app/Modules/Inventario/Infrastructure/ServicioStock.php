@@ -7,6 +7,7 @@ use App\Modules\Inventario\Infrastructure\Models\MovimientoStock;
 use App\Modules\Inventario\Infrastructure\Models\Producto;
 use App\Shared\Contratos\IEventos;
 use App\Shared\Contratos\IStock;
+use App\Shared\Domain\ReglaNegocioException;
 
 /** IStock: reserva y reposición con bloqueo de fila (SELECT … FOR UPDATE) */
 class ServicioStock implements IStock
@@ -39,6 +40,28 @@ class ServicioStock implements IStock
         foreach ($items as $productoId => $cantidad) {
             $producto = Producto::whereKey($productoId)->firstOrFail();
             Stock::descontar($producto->stock, (int) $cantidad, $producto->nombre); // solo valida
+        }
+    }
+
+    public function retirarIngreso(int $productoId, int $cantidad, string $motivo, ?int $proveedorId, ?string $documento): void
+    {
+        $producto = Producto::withTrashed()->whereKey($productoId)->lockForUpdate()->firstOrFail();
+        if ($producto->stock < $cantidad) {
+            throw ReglaNegocioException::conflicto("No se puede anular el ingreso: de {$producto->nombre} quedan {$producto->stock} y entraron $cantidad. Parte ya salió del inventario.", 'sin_stock');
+        }
+        $producto->stock = Stock::descontar($producto->stock, $cantidad, $producto->nombre);
+        $producto->save();
+        MovimientoStock::create([
+            'producto_id' => $producto->id,
+            'proveedor_id' => $proveedorId,
+            'tipo' => 'ajuste',
+            'cantidad' => -$cantidad,
+            'stock_resultante' => $producto->stock,
+            'motivo' => mb_substr($motivo, 0, 250),
+            'documento' => $documento,
+        ]);
+        if (Stock::esCritico($producto->stock, $producto->umbral_minimo)) {
+            $this->eventos->publicar('stock.critico', ['producto_id' => $producto->id, 'producto' => $producto->nombre, 'stock' => $producto->stock]);
         }
     }
 

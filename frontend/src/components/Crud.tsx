@@ -40,6 +40,10 @@ type Props<T extends ConId, S extends z.ZodType> = {
   accionesExtra?: ReactNode;
   accionesFila?: (fila: T) => ReactNode;
   sinEncabezado?: boolean;
+  /** Contenido entre el encabezado y la lista */
+  sobreLaTabla?: ReactNode;
+  /** Filas que no se pueden eliminar desde aquí (se deshacen de otra forma) */
+  conservar?: (fila: T) => boolean;
   /** El singular es femenino: «Nueva categoría», «Categoría creada» */
   femenino?: boolean;
   /** Otras consultas que muestran estos datos y deben actualizarse al cambiarlos */
@@ -141,7 +145,7 @@ export function PantallaCrud<T extends ConId, S extends z.ZodType>(
                     </IconButton>
                   </Tooltip>
                 )}
-                {puedeEliminar && (
+                {puedeEliminar && !p.conservar?.(f) && (
                   <Tooltip title="Eliminar">
                     <IconButton
                       size="small"
@@ -181,6 +185,7 @@ export function PantallaCrud<T extends ConId, S extends z.ZodType>(
           }
         />
       )}
+      {p.sobreLaTabla && <Box sx={{ mb: 3 }}>{p.sobreLaTabla}</Box>}
       <Seccion sinRelleno>
         <Stack
           direction={{ xs: "column", sm: "row" }}

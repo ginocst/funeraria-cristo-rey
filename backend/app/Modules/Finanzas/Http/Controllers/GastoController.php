@@ -4,18 +4,26 @@ namespace App\Modules\Finanzas\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Finanzas\Infrastructure\Models\Gasto;
+use App\Shared\Domain\ReglaNegocioException;
 use App\Shared\Http\CrudSimple;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Gastos del negocio para el control mensual (solo Administrador) */
 class GastoController extends Controller
 {
-    use CrudSimple;
+    use CrudSimple {
+        update as crudUpdate;
+        destroy as crudDestroy;
+    }
 
-    public const CATEGORIAS = ['Combustible', 'Mantención', 'Flores y arreglos', 'Insumos', 'Remuneraciones', 'Arriendo de carroza', 'Servicios básicos', 'Otros'];
+    /** Categoría de los gastos que nacen al validar un ingreso de mercadería */
+    public const COMPRA_MERCADERIA = 'Compra de mercadería';
+
+    public const CATEGORIAS = ['Combustible', 'Mantención', 'Flores y arreglos', 'Insumos', self::COMPRA_MERCADERIA, 'Remuneraciones', 'Arriendo de carroza', 'Servicios básicos', 'Otros'];
 
     public function categorias(): JsonResponse
     {
@@ -39,7 +47,7 @@ class GastoController extends Controller
 
     protected function consulta(Request $request): Builder
     {
-        $q = Gasto::query()->with(['sucursal:id,nombre', 'proveedor:id,nombre']);
+        $q = Gasto::query()->with(['sucursal:id,nombre', 'proveedor:id,nombre', 'compra:id,gasto_id']);
         if ($request->filled('mes')) {
             $inicio = $request->query('mes').'-01';
             $q->where('fecha', '>=', $inicio)->where('fecha', '<', date('Y-m-d', strtotime("$inicio +1 month")));
@@ -49,6 +57,26 @@ class GastoController extends Controller
         }
 
         return $q;
+    }
+
+    /** El monto de una compra no se cambia a mano: quedaría distinto del costo validado */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $gasto = Gasto::findOrFail($id);
+        if ($gasto->compra()->exists() && (int) $request->input('monto') !== (int) $gasto->monto) {
+            throw ValidationException::withMessages(['monto' => 'Este gasto viene de un ingreso de mercadería: corrija el costo con «Anular compra».']);
+        }
+
+        return $this->crudUpdate($request, $id);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        if (Gasto::findOrFail($id)->compra()->exists()) {
+            throw ReglaNegocioException::conflicto('Este gasto viene de un ingreso de mercadería: use «Anular compra».', 'compra');
+        }
+
+        return $this->crudDestroy($id);
     }
 
     protected function reglas(Request $request, $registro = null): array

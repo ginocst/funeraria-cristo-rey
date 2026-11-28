@@ -33,7 +33,7 @@ $$ LANGUAGE sql;
 -- Sucursales y usuarios
 -- ---------------------------------------------------------------------
 INSERT INTO sucursales (id, nombre, direccion, telefono, created_at, updated_at) VALUES
-    (1, 'Sucursal Blanco', 'Calle Blanco #142, entre Lautaro y Miraflores, Temuco', '+56 9 6729 4759', now(), now()),
+    (1, 'Sucursal Blanco Encalada', 'Blanco Encalada #142, entre Lautaro y Miraflores, 4781096 Temuco', '+56 9 6729 4759', now(), now()),
     (2, 'Casa Matriz', 'Manuel Montt #1991, Pobl. Santa Elena, Temuco', '+56 9 8601 7135', now(), now());
 
 INSERT INTO usuarios (id, sucursal_id, nombre, rut, email, telefono, password, activo, created_at, updated_at) VALUES

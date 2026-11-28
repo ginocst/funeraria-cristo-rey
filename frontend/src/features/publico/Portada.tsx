@@ -1,3 +1,4 @@
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
 import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
@@ -103,9 +104,25 @@ export default function Portada() {
             >
               Servicios funerarios en {CONTACTO.cobertura}
             </Typography>
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{ mt: 3, alignItems: "center", color: colores.rosaCeniza }}
+            >
+              <AccessTimeRoundedIcon />
+              <Typography
+                sx={{
+                  fontSize: { xs: "1.1rem", md: "1.25rem" },
+                  fontWeight: 600,
+                  color: "#fff",
+                }}
+              >
+                Servicio disponible las 24 horas, los 7 días de la semana
+              </Typography>
+            </Stack>
             <Typography
               sx={{
-                mt: 3,
+                mt: 2,
                 fontSize: { xs: "1.05rem", md: "1.15rem" },
                 lineHeight: 1.65,
                 color: "rgba(255,255,255,0.8)",

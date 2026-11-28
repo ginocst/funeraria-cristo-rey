@@ -516,7 +516,7 @@ export default function FormSolicitud() {
                               ? "Elija una sala de la funeraria o escriba otro lugar"
                               : buscarSala(salas.data, field.value)
                                 ? "Sala de la funeraria"
-                                : "Lugar externo: no se controla su disponibilidad")
+                                : "Lugar externo: incluya calle y numeración.")
                         }
                       />
                     )}
@@ -587,7 +587,10 @@ export default function FormSolicitud() {
                         {...p}
                         label="Dónde será sepultado"
                         error={!!errors.lugar_sepultura}
-                        helperText={errors.lugar_sepultura?.message}
+                        helperText={
+                          errors.lugar_sepultura?.message ??
+                          "Dirección del lugar"
+                        }
                       />
                     )}
                   />

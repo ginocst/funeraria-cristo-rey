@@ -24,6 +24,7 @@ use App\Modules\Donaciones\Http\Controllers\OrganizacionController;
 use App\Modules\Expedientes\Http\Controllers\ActividadController;
 use App\Modules\Expedientes\Http\Controllers\DocumentoController;
 use App\Modules\Expedientes\Http\Controllers\ExpedienteController;
+use App\Modules\Finanzas\Http\Controllers\CompraMercaderiaController;
 use App\Modules\Finanzas\Http\Controllers\FinanzasController;
 use App\Modules\Finanzas\Http\Controllers\GastoController;
 use App\Modules\Finanzas\Http\Controllers\MedioPagoController;
@@ -71,6 +72,8 @@ Route::middleware(['auth:sanctum', 'sesion.absoluta', 'throttle:api'])->group(fu
             Route::get('dashboard', DashboardController::class);
             Route::get('dashboard.pdf', [DocumentosPdfController::class, 'panelPdf']);
             Route::get('dashboard.xlsx', [DocumentosPdfController::class, 'panelExcel']);
+            Route::get('inventario/stock.pdf', [DocumentosPdfController::class, 'stockPdf']);
+            Route::get('inventario/stock.xlsx', [DocumentosPdfController::class, 'stockExcel']);
         });
 
         /* ---------- Identidad y configuración ---------- */
@@ -212,9 +215,16 @@ Route::middleware(['auth:sanctum', 'sesion.absoluta', 'throttle:api'])->group(fu
         Route::middleware('can:gastos.gestionar')->group(function () {
             Route::get('gastos', [GastoController::class, 'index']);
             Route::get('gastos/categorias', [GastoController::class, 'categorias']);
+            Route::get('gastos/mensual.pdf', [DocumentosPdfController::class, 'gastosPdf']);
+            Route::get('gastos/mensual.xlsx', [DocumentosPdfController::class, 'gastosExcel']);
             Route::post('gastos', [GastoController::class, 'store']);
             Route::put('gastos/{id}', [GastoController::class, 'update']);
             Route::delete('gastos/{id}', [GastoController::class, 'destroy']);
+            Route::get('compras-pendientes', [CompraMercaderiaController::class, 'index']);
+            Route::post('compras-pendientes/{id}/validar', [CompraMercaderiaController::class, 'validar'])->whereNumber('id');
+            Route::post('compras-pendientes/{id}/descartar', [CompraMercaderiaController::class, 'descartar'])->whereNumber('id');
+            Route::post('compras/{id}/reabrir', [CompraMercaderiaController::class, 'reabrir'])->whereNumber('id');
+            Route::post('compras/{id}/anular', [CompraMercaderiaController::class, 'anular'])->whereNumber('id');
         });
 
         /* ---------- Donaciones ---------- */

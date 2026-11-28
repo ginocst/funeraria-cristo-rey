@@ -353,6 +353,24 @@ export type Gasto = {
   fecha: string;
   sucursal?: { id: number; nombre: string };
   proveedor?: { id: number; nombre: string } | null;
+  /** Presente cuando el gasto nació de un ingreso de mercadería */
+  compra?: { id: number } | null;
+};
+
+export type CompraPendiente = {
+  id: number;
+  costo_informado: number | null;
+  /** Costo validado antes, si la compra se reabrió para corregirlo */
+  costo_unitario: number | null;
+  created_at: string;
+  cantidad: number;
+  documento: string | null;
+  observacion: string | null;
+  codigo: string;
+  producto: string;
+  proveedor: string | null;
+  recibido_por: string | null;
+  sucursal_id: number | null;
 };
 
 export type MovimientoStock = {

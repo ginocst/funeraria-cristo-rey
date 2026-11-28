@@ -51,6 +51,13 @@ class ProcesarOutbox
             'stock.critico' => [$this->conRol('Administrador', 'Coordinador'), 'critico', 'Stock crítico', ($p['producto'] ?? 'Un producto').' quedó con '.($p['stock'] ?? 0).' unidades.', '/inventario'],
             'pago.anulado' => [$this->conRol('Administrador'), 'alerta', 'Pago anulado', 'Se anuló un pago del expediente '.$cod.'. Motivo: '.($p['motivo'] ?? ''), $enlacePagos],
             'cuota.atrasada' => [$this->conRol('Administrador', 'Coordinador'), 'critico', 'Cuota atrasada', "La cuota {$p['numero']} del expediente $cod venció sin pago.", $enlacePagos],
+            'compra.pendiente' => [
+                $this->conRol('Administrador')->reject(fn (Usuario $u) => $u->id === $p['usuario_id']),
+                'info',
+                'Compra por validar',
+                "{$p['nombre']} ingresó {$p['cantidad']} × {$p['producto']}. Falta validar su costo.",
+                '/gastos',
+            ],
             'dias_libres.solicitados' => [
                 $this->conRol('Administrador')->reject(fn (Usuario $u) => $u->id === $p['usuario_id']),
                 'info',

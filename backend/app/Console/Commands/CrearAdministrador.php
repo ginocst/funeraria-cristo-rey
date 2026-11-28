@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CrearAdministrador extends Command
 {
-    protected $signature = 'funeraria:crear-admin {email} {nombre} {rut} {--sucursal=Sucursal Blanco}
+    protected $signature = 'funeraria:crear-admin {email} {nombre} {rut} {--sucursal=Sucursal Blanco Encalada}
         {--password-env= : Variable de entorno que contiene la contraseña inicial}
         {--si-no-existe : No falla si ya hay un administrador}';
 

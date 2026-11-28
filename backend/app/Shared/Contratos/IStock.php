@@ -2,7 +2,7 @@
 
 namespace App\Shared\Contratos;
 
-/** Interfaz que ofrece Inventario a Solicitudes de reserva (IStock) */
+/** Interfaz que ofrece Inventario para mover stock: reservas de Solicitudes y anulación de compras */
 interface IStock
 {
     /**
@@ -19,6 +19,9 @@ interface IStock
      * @param  array<int, int>  $items  producto_id => cantidad
      */
     public function verificarDisponible(array $items): void;
+
+    /** Saca las unidades de un ingreso anulado y deja el movimiento contrario. Lanza ReglaNegocioException si ya no están */
+    public function retirarIngreso(int $productoId, int $cantidad, string $motivo, ?int $proveedorId, ?string $documento): void;
 
     /** Repone el stock reservado por una solicitud (cancelación o cambio de urna) */
     public function liberar(int $solicitudId, array $items, string $motivo): void;

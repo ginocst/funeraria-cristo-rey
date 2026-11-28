@@ -26,6 +26,9 @@ const ENLACES = [
   { a: "/#contacto", texto: "Contacto" },
 ];
 
+/** Solo en pantallas muy angostas se permite partir el texto */
+const enUnaLinea = { "@media (min-width: 360px)": { whiteSpace: "nowrap" } };
+
 /**
  * Cabecera y pie de las páginas públicas (portada y catálogo).
  * La cabecera muestra el acceso del personal, o el enlace al panel si ya hay sesión.
@@ -111,20 +114,73 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
             ))}
           </Stack>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Box
+              component="span"
+              sx={{
+                display: { xs: "none", sm: "inline" },
+                px: 1.25,
+                py: 0.5,
+                border: `1px solid ${colores.vino}`,
+                borderRadius: 5,
+                color: colores.vino,
+                fontSize: "0.8rem",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {/* Junto al menú falta espacio y queda solo «24/7» */}
+              <Box
+                component="span"
+                sx={{ display: { sm: "inline", md: "none", lg: "inline" } }}
+              >
+                Servicio{" "}
+              </Box>
+              24/7
+            </Box>
             <Button
               href={CONTACTO.telefonoEnlace}
               variant="contained"
               startIcon={<PhoneRoundedIcon />}
-              sx={{ display: { xs: "none", sm: "inline-flex" } }}
+              sx={{
+                display: {
+                  xs: "none",
+                  sm: "inline-flex",
+                  md: "none",
+                  lg: "inline-flex",
+                },
+                whiteSpace: "nowrap",
+              }}
             >
               {CONTACTO.telefono}
             </Button>
+            {/* En el teléfono, «24/7» va bajo el ícono de llamada */}
             <IconButton
               href={CONTACTO.telefonoEnlace}
-              aria-label={`Llamar al ${CONTACTO.telefono}`}
-              sx={{ display: { sm: "none" }, color: colores.vino }}
+              aria-label={`Llamar al ${CONTACTO.telefono}, servicio 24/7`}
+              sx={{
+                display: {
+                  xs: "inline-flex",
+                  sm: "none",
+                  md: "inline-flex",
+                  lg: "none",
+                },
+                flexDirection: "column",
+                borderRadius: 2,
+                color: colores.vino,
+              }}
             >
               <PhoneRoundedIcon />
+              <Box
+                component="span"
+                sx={{
+                  display: { xs: "block", sm: "none" },
+                  fontSize: "0.68rem",
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                }}
+              >
+                24/7
+              </Box>
             </IconButton>
             {sesion ? (
               <Button
@@ -132,6 +188,7 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
                 to="/panel"
                 size="small"
                 color="inherit"
+                sx={enUnaLinea}
               >
                 Ir al panel
               </Button>
@@ -141,6 +198,7 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
                 to="/ingresar"
                 size="small"
                 color="inherit"
+                sx={enUnaLinea}
               >
                 Acceso del personal
               </Button>

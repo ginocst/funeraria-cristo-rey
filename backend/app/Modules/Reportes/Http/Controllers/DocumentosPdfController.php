@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Modules\Donaciones\Application\ResumenDonaciones;
 use App\Modules\Donaciones\Infrastructure\Models\Organizacion;
 use App\Modules\Expedientes\Infrastructure\Models\Expediente;
+use App\Modules\Finanzas\Application\ResumenGastos;
 use App\Modules\Finanzas\Infrastructure\Models\Comprobante;
+use App\Modules\Inventario\Application\ResumenStock;
 use App\Modules\Reportes\Application\Indicadores;
 use App\Modules\Reportes\Infrastructure\Exports\DonacionesExport;
+use App\Modules\Reportes\Infrastructure\Exports\GastosExport;
 use App\Modules\Reportes\Infrastructure\Exports\PanelExport;
 use App\Modules\Reportes\Infrastructure\Exports\ReporteMensualExport;
+use App\Modules\Reportes\Infrastructure\Exports\StockExport;
 use App\Modules\Solicitudes\Domain\EstadoSolicitud;
 use App\Modules\Solicitudes\Infrastructure\Models\Solicitud;
 use App\Shared\Contratos\IAuditoria;
@@ -25,8 +29,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Documentos imprimibles y reportes: orden de servicio,
- * comprobante de pago, reporte mensual y panel en PDF y Excel. Los PDF se entregan
- * «inline» para verlos en la interfaz y descargarlos desde ahí
+ * comprobante de pago, reporte mensual, panel, donaciones, gastos y stock en PDF y Excel.
+ * Los PDF se entregan «inline» para verlos en la interfaz y descargarlos desde ahí
  */
 class DocumentosPdfController extends Controller
 {
@@ -126,6 +130,36 @@ class DocumentosPdfController extends Controller
         $this->auditoria->registrar('reporte_donaciones_pdf', 'organizaciones', $id, null, ['mes' => $mes]);
 
         return $this->pdf('pdf.donaciones', [...$datos, 'organizacion' => $organizacion], "donaciones-organizacion-$id-$mes.pdf");
+    }
+
+    public function gastosPdf(Request $request, ResumenGastos $resumen): Response
+    {
+        $datos = $resumen->mensual($mes = $this->mes($request));
+        $this->auditoria->registrar('reporte_gastos_pdf', 'gastos', $mes);
+
+        return $this->pdf('pdf.gastos', $datos, "gastos-$mes.pdf");
+    }
+
+    public function gastosExcel(Request $request, ResumenGastos $resumen): BinaryFileResponse
+    {
+        $datos = $resumen->mensual($mes = $this->mes($request));
+        $this->auditoria->registrar('reporte_gastos_excel', 'gastos', $mes);
+
+        return Excel::download(new GastosExport($datos), "gastos-$mes.xlsx");
+    }
+
+    public function stockPdf(ResumenStock $resumen): Response
+    {
+        $this->auditoria->registrar('reporte_stock_pdf', 'productos');
+
+        return $this->pdf('pdf.stock', $resumen->actual(), 'stock-'.$this->hoy().'.pdf');
+    }
+
+    public function stockExcel(ResumenStock $resumen): BinaryFileResponse
+    {
+        $this->auditoria->registrar('reporte_stock_excel', 'productos');
+
+        return Excel::download(new StockExport($resumen->actual()), 'stock-'.$this->hoy().'.xlsx');
     }
 
     /** Los mismos datos del panel en pantalla: sin montos para quien no tiene reportes financieros */

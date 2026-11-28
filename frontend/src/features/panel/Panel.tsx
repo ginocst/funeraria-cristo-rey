@@ -80,7 +80,15 @@ function Indicador({
   alerta?: boolean;
 }) {
   const contenido = (
-    <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, height: "100%" }}>
+    <Box
+      sx={{
+        px: { xs: 1.5, sm: 2, lg: 2.5 },
+        py: 2,
+        height: "100%",
+        // En pantallas angostas la cifra se ajusta a su casilla para no quedar cortada
+        containerType: { xs: "inline-size", lg: "normal" },
+      }}
+    >
       <Typography
         variant="body2"
         color="text.secondary"
@@ -95,7 +103,7 @@ function Indicador({
       </Typography>
       <Typography
         sx={{
-          fontSize: "1.75rem",
+          fontSize: { xs: "clamp(1rem, 14cqw, 1.75rem)", lg: "1.75rem" },
           fontWeight: 600,
           lineHeight: 1.25,
           mt: 0.5,
@@ -337,12 +345,14 @@ export default function Panel() {
             sx={{
               display: "grid",
               gridTemplateColumns: {
-                xs: "1fr 1fr",
-                md: `repeat(${conMontos ? 6 : 5}, 1fr)`,
+                xs: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                // Con espacio, las casillas con cifras largas pueden ser más anchas
+                lg: `repeat(${conMontos ? 6 : 5}, 1fr)`,
               },
               "& > *": {
                 borderRight: `1px solid ${colores.linea}`,
-                borderBottom: { xs: `1px solid ${colores.linea}`, md: 0 },
+                borderBottom: { xs: `1px solid ${colores.linea}`, lg: 0 },
               },
             }}
           >
@@ -410,7 +420,10 @@ export default function Panel() {
         sx={{
           display: "grid",
           gap: 3,
-          gridTemplateColumns: { xs: "1fr", lg: "repeat(12, 1fr)" },
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            lg: "repeat(12, minmax(0, 1fr))",
+          },
         }}
       >
         <Seccion
