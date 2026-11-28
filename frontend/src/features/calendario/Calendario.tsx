@@ -26,6 +26,9 @@ const COLORES: Record<string, { fondo: string; texto: string; borde: string; eti
   otra: { fondo: '#EFECEE', texto: colores.tinta, borde: '#D8D1D4', etiqueta: 'Otra actividad' },
 }
 
+/** Día/mes/año en los títulos y encabezados del calendario */
+const NUMERICA = { day: '2-digit', month: '2-digit', year: 'numeric' } as const
+
 /** Calendario de velatorios, traslados y actividades. Las solicitudes aún no aceptadas se ven con borde punteado */
 export default function Calendario() {
   const navegar = useNavigate()
@@ -98,6 +101,12 @@ export default function Calendario() {
           initialView="timeGridWeek"
           headerToolbar={{ start: 'prev,next today', center: 'title', end: 'dayGridMonth,timeGridWeek,listWeek' }}
           height="auto"
+          // La vista mensual conserva «noviembre de 2026»
+          views={{
+            timeGridWeek: { titleFormat: NUMERICA, dayHeaderFormat: { weekday: 'short', day: '2-digit', month: '2-digit' } },
+            listWeek: { titleFormat: NUMERICA, listDayFormat: { weekday: 'long' }, listDayAltFormat: NUMERICA },
+          }}
+          popoverFormat={NUMERICA}
           slotMinTime="00:00:00"
           slotMaxTime="24:00:00"
           allDaySlot={false}

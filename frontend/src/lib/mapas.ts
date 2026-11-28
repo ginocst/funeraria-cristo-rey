@@ -7,7 +7,7 @@
 const CALLE_Y_NUMERO = /\p{L}.*\s#?\d+$/u;
 /** Tramos que también terminan en número pero no son una calle */
 const NO_ES_CALLE =
-  /^(sala|capilla|patio|nicho|pabell[oó]n|sector|sepultura|bloque|departamento|depto|piso|oficina|local)\b/i;
+  /^(sala|capilla|patio|nicho|pabell[oó]n|sector|sepultura|bloque|departamento|depto|piso|oficina|local|casa)\b/i;
 /** Referencias que van después de la dirección y pueden confundir la búsqueda */
 const REFERENCIA = /^(población|pobl\.?|sector|entre)\s/i;
 

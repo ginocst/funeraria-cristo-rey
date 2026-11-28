@@ -195,7 +195,7 @@ SELECT i, i, sucursal, i, convenio, 'cerrado', traslado - interval '2 days', CAS
 INSERT INTO solicitudes (id, expediente_id, sucursal_id, estado, valor_servicio, descuento, velatorio_inicio, lugar_velatorio, traslado_at,
                          lugar_sepultura, sepultura_detalle, mensaje, evaluada_por, evaluada_at, created_at, created_by, updated_at)
 SELECT i, i, sucursal, 'ejecutada', valor, descuento, traslado - interval '20 hours',
-       (ARRAY['Sala Velatoria Principal, Calle Lautaro 195, Temuco', 'Domicilio particular', 'Capilla San Francisco, Temuco'])[1 + (i + sucursal) % 3],
+       (ARRAY['Sala Velatoria Principal, Calle Lautaro 195, Temuco', 'Domicilio particular', 'Capilla San Francisco, Av. Alemania 450, Temuco'])[1 + (i + sucursal) % 3],
        traslado,
        CASE WHEN ataud IN (9, 10) THEN 'Crematorio de Temuco' ELSE (ARRAY['Cementerio General de Temuco', 'Cementerio Parque Temuco'])[1 + (i * 7) % 2] END,
        CASE WHEN ataud IN (9, 10) THEN NULL ELSE 'Patio ' || (1 + i % 9) || ', sepultura ' || (10 + (i * 13) % 240) END,
@@ -282,7 +282,7 @@ INSERT INTO clientes (id, rut, nombre, telefono, email, direccion, comuna, creat
     (1003, pg_temp.rut(10234567), 'Gladys Sandoval Jara', '+56 9 6234 7781', 'gsandoval@correo.test', 'Manuel Montt 1290', 'Temuco', pg_temp.rel(-36), 1, pg_temp.rel(-36)),
     (1004, pg_temp.rut(16345987), 'Cristián Vergara Millapán', '+56 9 9123 4456', 'cvergara@correo.test', 'Balmaceda 455', 'Temuco', pg_temp.rel(-5), 2, pg_temp.rel(-5)),
     (1005, pg_temp.rut(11876543), 'Isabel Riquelme Tapia', '+56 9 8876 2234', 'isabel.riquelme@correo.test', 'Los Aromos 330', 'Temuco', pg_temp.rel(-20), 1, pg_temp.rel(-20)),
-    (1006, pg_temp.rut(17654321), 'Felipe Curiche Araya', '+56 9 7654 9981', NULL, 'Villa Los Ríos, casa 28', 'Temuco', pg_temp.rel(-4), 2, pg_temp.rel(-4)),
+    (1006, pg_temp.rut(17654321), 'Felipe Curiche Araya', '+56 9 7654 9981', NULL, 'Villa Los Ríos, Pasaje Toltén 28', 'Temuco', pg_temp.rel(-4), 2, pg_temp.rel(-4)),
     (1007, pg_temp.rut(14321987), 'Paola Huenchullán Reyes', '+56 9 6543 1122', 'paola.h@correo.test', 'Caupolicán 1780', 'Temuco', pg_temp.rel(-28), 1, pg_temp.rel(-28)),
     (1008, pg_temp.rut(15987321), 'Mauricio Flores Ñancupil', '+56 9 9988 7766', NULL, 'Lautaro 980', 'Temuco', pg_temp.rel(-50), 2, pg_temp.rel(-50)),
     (1009, pg_temp.rut(9876123), 'Ramón Espinoza Castillo', '+56 9 8899 0011', NULL, 'Aníbal Pinto 220', 'Temuco', pg_temp.rel(-150), 1, pg_temp.rel(-150));
@@ -321,7 +321,7 @@ INSERT INTO solicitudes (id, expediente_id, sucursal_id, estado, valor_servicio,
     (1002, 1002, 2, 'aceptada', 790000, 0, pg_temp.loc(0, '09:00'), 'Domicilio particular, Temuco', pg_temp.loc(1, '11:00'),
         'Cementerio General de Temuco', 'Nicho 412, pabellón B', NULL, NULL, 1, pg_temp.rel(-6), NULL, pg_temp.rel(-8), 2, pg_temp.rel(-6)),
     -- En traslado ahora mismo con la carroza arrendada.
-    (1003, 1003, 1, 'aceptada', 1190000, 119000, pg_temp.rel(-26), 'Capilla San Francisco, Temuco', pg_temp.rel(-0.5),
+    (1003, 1003, 1, 'aceptada', 1190000, 119000, pg_temp.rel(-26), 'Capilla San Francisco, Av. Alemania 450, Temuco', pg_temp.rel(-0.5),
         'Cementerio Parque Temuco', 'Sector Jardín, sepultura 88', NULL, NULL, 1, pg_temp.rel(-30), NULL, pg_temp.rel(-36), 1, pg_temp.rel(-30)),
     -- En revisión: el abono aún no alcanza el mínimo.
     (1004, 1004, 2, 'en_revision', 890000, 0, pg_temp.loc(2, '18:00'), 'Sala Velatoria Principal, Calle Lautaro 195, Temuco', pg_temp.loc(3, '11:00'),
@@ -383,7 +383,7 @@ INSERT INTO actividades (expediente_id, tipo, lugar, inicio, fin, notas, created
     (1002, 'velatorio', 'Domicilio particular, Temuco', pg_temp.loc(0, '09:00'), pg_temp.loc(1, '11:00'), 'Instalación con el furgón 2.', now(), now()),
     (1002, 'misa', 'Parroquia San Francisco, Temuco', pg_temp.loc(1, '09:30'), pg_temp.loc(1, '10:30'), NULL, now(), now()),
     (1002, 'sepultacion', 'Cementerio General de Temuco', pg_temp.loc(1, '12:00'), pg_temp.loc(1, '13:00'), NULL, now(), now()),
-    (1003, 'velatorio', 'Capilla San Francisco, Temuco', pg_temp.rel(-26), pg_temp.rel(-0.5), NULL, now(), now()),
+    (1003, 'velatorio', 'Capilla San Francisco, Av. Alemania 450, Temuco', pg_temp.rel(-26), pg_temp.rel(-0.5), NULL, now(), now()),
     (1003, 'sepultacion', 'Cementerio Parque Temuco', pg_temp.rel(0.5), pg_temp.rel(1.5), NULL, now(), now()),
     (1007, 'velatorio', 'Sala Velatoria Casa Matriz, Manuel Montt 1991, Población Santa Elena, Temuco', pg_temp.loc(1, '19:00'), pg_temp.loc(2, '10:00'), NULL, now(), now()),
     (1007, 'sepultacion', 'Cementerio General de Temuco', pg_temp.loc(2, '11:00'), pg_temp.loc(2, '12:00'), NULL, now(), now());
@@ -426,6 +426,34 @@ SELECT p.id, NULL, p.proveedor_id, 'ingreso', x.cantidad, 'Ingreso de mercaderí
                (12, 10, '9921', pg_temp.rel(-72), 3), (1, 2, '7790', pg_temp.rel(-400), 1)) AS x(producto_id, cantidad, doc, fecha, por)
   JOIN productos p ON p.id = x.producto_id;
 
+-- Reposición de los últimos 13 meses: una compra validada por cada modelo (día 10 de cada mes)
+CREATE TEMP TABLE demo_compras AS
+SELECT x.*, ((x.dia + time '11:00') AT TIME ZONE 'America/Santiago' AT TIME ZONE 'UTC')::timestamp(0) AS fecha
+  FROM (SELECT v.*, (date_trunc('month', pg_temp.hoy()) - make_interval(months => 12 - v.m))::date + 9 AS dia
+          FROM (VALUES
+        (0, 1, 3, 950000, 'Factura 40001', 3), (0, 4, 1, 720000, 'Factura 40008', 2), (1, 3, 1, 1150000, 'Factura 40015', 3),
+        (1, 4, 4, 720000, 'Factura 40022', 2), (2, 1, 3, 950000, 'Factura 40029', 3), (2, 2, 3, 520000, 'Factura 40036', 2),
+        (3, 3, 3, 1150000, 'Factura 40043', 3), (3, 4, 2, 720000, 'Factura 40050', 2), (4, 1, 1, 950000, 'Factura 40057', 3),
+        (4, 2, 4, 520000, 'Factura 40064', 2), (4, 4, 3, 720000, 'Factura 40071', 3), (5, 2, 3, 520000, 'Factura 40078', 2),
+        (5, 11, 2, 1100000, 'Factura 40085', 3), (6, 3, 3, 1150000, 'Factura 40092', 2), (6, 4, 1, 720000, 'Factura 40099', 3),
+        (7, 2, 4, 520000, 'Factura 40106', 2), (7, 5, 2, 450000, 'Factura 40113', 3), (7, 10, 4, 390000, 'Factura 40120', 2),
+        (8, 1, 3, 950000, 'Factura 40127', 3), (8, 4, 3, 720000, 'Factura 40134', 2), (9, 2, 4, 520000, 'Factura 40141', 3),
+        (9, 4, 4, 720000, 'Factura 40148', 2), (9, 5, 1, 450000, 'Factura 40155', 3), (10, 2, 3, 520000, 'Factura 40162', 2),
+        (10, 3, 2, 1150000, 'Factura 40169', 3), (11, 2, 4, 520000, 'Factura 40176', 2), (11, 11, 2, 1100000, 'Factura 40183', 3),
+        (12, 4, 3, 720000, 'Factura 40190', 2), (12, 5, 4, 450000, 'Factura 40197', 3), (12, 10, 2, 390000, 'Factura 40204', 2)
+          ) AS v(m, producto_id, cantidad, costo, documento, por)) x
+ WHERE x.dia < pg_temp.hoy();
+
+INSERT INTO demo_mov
+SELECT p.id, NULL, p.proveedor_id, 'ingreso', c.cantidad, 'Ingreso de mercadería', c.documento, c.fecha, c.por
+  FROM demo_compras c JOIN productos p ON p.id = c.producto_id;
+
+-- Ingresos recientes cuyo costo el administrador todavía no valida
+INSERT INTO demo_mov
+SELECT p.id, NULL, p.proveedor_id, 'ingreso', x.cantidad, 'Ingreso de mercadería', 'Factura ' || x.doc, x.fecha, x.por
+  FROM (VALUES (2, 2, '18907', pg_temp.rel(-6), 3), (9, 3, '2318', pg_temp.rel(-3), 2)) AS x(producto_id, cantidad, doc, fecha, por)
+  JOIN productos p ON p.id = x.producto_id;
+
 INSERT INTO demo_mov
 SELECT 14, NULL, NULL, 'ajuste', -1, 'Libro dañado durante el traslado; se da de baja.', NULL, pg_temp.rel(-120), 1;
 
@@ -441,6 +469,30 @@ SELECT producto_id, solicitud_id, proveedor_id, tipo, cantidad,
        motivo, documento, fecha, por, fecha
   FROM demo_mov ORDER BY fecha;
 
+-- Cada compra validada tiene su gasto, igual que al validarla en el sistema
+WITH g AS (
+    INSERT INTO gastos (sucursal_id, proveedor_id, categoria, descripcion, monto, fecha, created_at, created_by, updated_at)
+    SELECT 1, p.proveedor_id, 'Compra de mercadería',
+           'Compra ' || c.cantidad || ' × ' || p.codigo || ' ' || p.nombre || ', doc. ' || c.documento,
+           c.cantidad * c.costo, c.dia, c.fecha, 1, c.fecha
+      FROM demo_compras c JOIN productos p ON p.id = c.producto_id
+     ORDER BY c.fecha, c.documento
+    RETURNING id, descripcion
+)
+INSERT INTO compras_mercaderia (movimiento_id, costo_informado, costo_unitario, estado, gasto_id, resuelta_por, resuelta_at, created_at, created_by, updated_at)
+SELECT m.id, c.costo, c.costo, 'validada', g.id, 1, c.fecha, c.fecha, c.por, c.fecha
+  FROM demo_compras c
+  JOIN movimientos_stock m ON m.documento = c.documento
+  JOIN g ON g.descripcion LIKE '%, doc. ' || c.documento
+ ORDER BY c.fecha, c.documento;
+
+-- El operario informó el costo por unidad; la coordinadora no lo sabía
+INSERT INTO compras_mercaderia (movimiento_id, costo_informado, estado, created_at, created_by, updated_at)
+SELECT m.id, x.costo, 'pendiente', m.created_at, m.created_by, m.created_at
+  FROM (VALUES ('Factura 18907', 515000), ('Factura 2318', NULL::bigint)) AS x(documento, costo)
+  JOIN movimientos_stock m ON m.documento = x.documento
+ ORDER BY m.created_at;
+
 -- ---------------------------------------------------------------------
 -- Gastos mensuales (12 meses + mes en curso hasta ayer)
 -- ---------------------------------------------------------------------
@@ -451,7 +503,6 @@ SELECT g.sucursal, g.proveedor, g.categoria, g.descripcion, g.monto, g.fecha, g.
   ) me
   CROSS JOIN LATERAL (VALUES
       (1, NULL::int, 'Remuneraciones', 'Remuneraciones del personal', 5200000 + (me.m % 3) * 60000, me.inicio + 27),
-      (1, 1, 'Insumos', 'Compra de urnas y ataúdes para reposición', 3600000 + (me.m * 410000) % 1900000, me.inicio + 9),
       (1, 3, 'Flores y arreglos', 'Coronas y arreglos florales del mes', 380000 + (me.m * 53000) % 260000, me.inicio + 14),
       (1, NULL, 'Combustible', 'Combustible carroza y furgones', 310000 + (me.m * 27000) % 120000, me.inicio + 20),
       (2, NULL, 'Combustible', 'Combustible camioneta de apoyo', 140000 + (me.m * 19000) % 60000, me.inicio + 21),
@@ -469,9 +520,19 @@ INSERT INTO ausencias (usuario_id, tipo, desde, hasta, motivo, created_at, creat
     (5, 'permiso', pg_temp.hoy() - 40, pg_temp.hoy() - 39, 'Trámite personal', now(), 1, now()),
     (4, 'licencia', pg_temp.hoy() + 12, pg_temp.hoy() + 16, 'Licencia médica programada', now(), 1, now());
 
+-- Días libres: una solicitud por resolver y otra aprobada en parte (la del permiso ya registrado)
+INSERT INTO solicitudes_dias_libres (usuario_id, desde, dias, motivo, estado, created_at, created_by, updated_at) VALUES
+    (3, pg_temp.hoy() + 20, 3, 'Matrimonio de un familiar', 'pendiente', pg_temp.rel(-4), 3, pg_temp.rel(-4));
+INSERT INTO solicitudes_dias_libres (usuario_id, desde, dias, motivo, estado, dias_aprobados, resuelta_por, resuelta_at, ausencia_id, created_at, created_by, updated_at)
+SELECT a.usuario_id, a.desde, 3, a.motivo, 'aprobada', 2, 1, pg_temp.rel(-45 * 24), a.id, pg_temp.rel(-48 * 24), a.usuario_id, pg_temp.rel(-45 * 24)
+  FROM ausencias a WHERE a.usuario_id = 5 AND a.tipo = 'permiso';
+
 INSERT INTO avisos (usuario_id, tipo, titulo, mensaje, enlace, leido_at, created_at, updated_at) VALUES
     (1, 'info', 'Solicitud en revisión', 'La solicitud de Osvaldo Riquelme Torres espera su evaluación. El abono mínimo está cumplido.', '/solicitudes/1005', NULL, pg_temp.rel(-20), pg_temp.rel(-20)),
     (1, 'info', 'Solicitud en revisión', 'Nueva solicitud para Teresa del Carmen Vergara Silva. El abono aún no alcanza el mínimo.', '/solicitudes/1004', NULL, pg_temp.rel(-5), pg_temp.rel(-5)),
+    (1, 'info', 'Compra por validar', 'Carla Fuentes ingresó 3 × Cremación Mármol. Falta validar su costo.', '/gastos', NULL, pg_temp.rel(-3), pg_temp.rel(-3)),
+    (1, 'info', 'Compra por validar', 'Pedro Soto ingresó 2 × Clásico Pino. Falta validar su costo.', '/gastos', NULL, pg_temp.rel(-6), pg_temp.rel(-6)),
+    (1, 'info', 'Solicitud de días libres', 'Pedro Soto pide 3 días, del ' || to_char(pg_temp.hoy() + 20, 'DD/MM/YYYY') || ' al ' || to_char(pg_temp.hoy() + 22, 'DD/MM/YYYY') || '. Motivo: Matrimonio de un familiar', '/dias-libres', NULL, pg_temp.rel(-4), pg_temp.rel(-4)),
     (1, 'alerta', 'Stock crítico', 'Ángel Blanco (infantil) quedó con 1 unidad (mínimo 2).', '/inventario?criticos=1', NULL, pg_temp.rel(-30), pg_temp.rel(-30)),
     (1, 'alerta', 'Stock crítico', 'Colonial Raulí quedó con 2 unidades (mínimo 2).', '/inventario?criticos=1', pg_temp.rel(-29), pg_temp.rel(-30), pg_temp.rel(-29)),
     (1, 'critico', 'Cuota atrasada', 'Hay cuotas vencidas sin pagar. Revise la cobranza.', '/cobranza', NULL, pg_temp.rel(-14), pg_temp.rel(-14)),
@@ -481,19 +542,33 @@ INSERT INTO avisos (usuario_id, tipo, titulo, mensaje, enlace, leido_at, created
     (4, 'info', 'Nuevo servicio asignado', 'Apoyo en el traslado de Rosa Elena Catrileo Painemal.', '/itinerario', NULL, pg_temp.rel(-24), pg_temp.rel(-24)),
     (5, 'info', 'Nuevo servicio asignado', 'Apoyo en el traslado de Nelson Huenchullán Morales.', '/itinerario', NULL, pg_temp.rel(-26), pg_temp.rel(-26));
 
-INSERT INTO auditorias (usuario_id, accion, entidad, entidad_id, antes, despues, motivo, ip, user_agent, fecha_utc) VALUES
+CREATE TEMP TABLE demo_aud (LIKE auditorias INCLUDING DEFAULTS);
+INSERT INTO demo_aud (usuario_id, accion, entidad, entidad_id, antes, despues, motivo, ip, user_agent, fecha_utc) VALUES
     (1, 'aceptar', 'solicitudes', '1001', '{"estado": "en_revision"}', '{"estado": "aceptada"}', NULL, '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-24)),
     (1, 'aceptar', 'solicitudes', '1003', '{"estado": "en_revision"}', '{"estado": "aceptada"}', NULL, '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-30)),
     (1, 'aceptar', 'solicitudes', '1007', '{"estado": "en_revision"}', '{"estado": "aceptada"}', NULL, '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-26)),
     (1, 'aceptar', 'solicitudes', '1002', '{"estado": "en_revision"}', '{"estado": "aceptada"}', NULL, '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-6)),
     (1, 'observar', 'solicitudes', '1006', '{"estado": "en_revision"}', '{"estado": "con_observaciones"}', 'El nicho indicado no está disponible según el cementerio.', '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-2)),
     (2, 'cancelar', 'solicitudes', '1008', NULL, '{"estado": "cancelada", "liberados": false}', 'La familia optó por realizar el servicio en Santiago.', '181.43.2.19', 'Mozilla/5.0', pg_temp.rel(-24)),
-    (1, 'anular', 'pagos', (SELECT min(id)::text FROM pagos WHERE tipo = 'anulacion'), NULL, '{"monto": -150000}', 'El abono se digitó dos veces.', '190.20.14.8', 'Mozilla/5.0', (SELECT fecha FROM pagos WHERE tipo = 'anulacion' ORDER BY id LIMIT 1)),
-    (1, 'anular', 'pagos', (SELECT max(id)::text FROM pagos WHERE tipo = 'anulacion'), NULL, '{"monto": -200000}', 'Devolución del abono: la familia canceló el servicio.', '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-23)),
-    (1, 'ajustar_stock', 'productos', '14', '{"stock": 21}', '{"stock": 20}', 'Libro dañado durante el traslado; se da de baja.', '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-120)),
+    (1, 'anular_pago', 'pagos', (SELECT min(id)::text FROM pagos WHERE tipo = 'anulacion'), NULL, '{"monto": -150000}', 'El abono se digitó dos veces.', '190.20.14.8', 'Mozilla/5.0', (SELECT fecha FROM pagos WHERE tipo = 'anulacion' ORDER BY id LIMIT 1)),
+    (1, 'anular_pago', 'pagos', (SELECT max(id)::text FROM pagos WHERE tipo = 'anulacion'), NULL, '{"monto": -200000}', 'Devolución del abono: la familia canceló el servicio.', '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-23)),
+    (1, 'ajuste_stock', 'productos', '14', '{"stock": 21}', '{"stock": 20}', 'Libro dañado durante el traslado; se da de baja.', '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-120)),
     (1, 'inicio_sesion', 'usuarios', '1', NULL, NULL, NULL, '190.20.14.8', 'Mozilla/5.0', pg_temp.rel(-1)),
     (2, 'inicio_sesion', 'usuarios', '2', NULL, NULL, NULL, '181.43.2.19', 'Mozilla/5.0', pg_temp.rel(-8)),
     (NULL, 'inicio_sesion_fallido', 'usuarios', NULL, NULL, '{"email": "renato.osses@cristorey.test"}', NULL, '45.160.3.77', 'curl/8.4', pg_temp.rel(-12));
+
+INSERT INTO auditorias (usuario_id, accion, entidad, entidad_id, antes, despues, motivo, ip, user_agent, fecha_utc)
+SELECT usuario_id, accion, entidad, entidad_id, antes, despues, motivo, ip, user_agent, fecha_utc FROM demo_aud ORDER BY fecha_utc;
+
+-- ---------------------------------------------------------------------
+-- Los velatorios en domicilio llevan la calle y el número del contratante
+-- ---------------------------------------------------------------------
+UPDATE solicitudes s SET lugar_velatorio = 'Domicilio particular, ' || c.direccion || ', ' || c.comuna
+  FROM expedientes e JOIN clientes c ON c.id = e.cliente_id
+ WHERE e.id = s.expediente_id AND s.lugar_velatorio IN ('Domicilio particular', 'Domicilio particular, Temuco');
+UPDATE actividades a SET lugar = 'Domicilio particular, ' || c.direccion || ', ' || c.comuna
+  FROM expedientes e JOIN clientes c ON c.id = e.cliente_id
+ WHERE e.id = a.expediente_id AND a.lugar IN ('Domicilio particular', 'Domicilio particular, Temuco');
 
 -- ---------------------------------------------------------------------
 -- Estado de los expedientes históricos y secuencias
@@ -511,4 +586,4 @@ BEGIN
     END LOOP;
 END $$;
 
-DROP TABLE demo_hist, demo_nombres, demo_pagos, demo_mov;
+DROP TABLE demo_hist, demo_nombres, demo_pagos, demo_mov, demo_compras, demo_aud;

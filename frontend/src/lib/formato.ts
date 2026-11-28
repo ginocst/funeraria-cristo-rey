@@ -32,33 +32,31 @@ export function aLocal(valor: string | Date | null | undefined): Dayjs | null {
 
 export const ahoraLocal = () => dayjs().tz(ZONA);
 
-/** 09-11-2026 15:30 */
+/** 09/11/2026 15:30 */
 export function fechaHora(valor: string | null | undefined): string {
-  return aLocal(valor)?.format("DD-MM-YYYY HH:mm") ?? "—";
+  return aLocal(valor)?.format("DD/MM/YYYY HH:mm") ?? "—";
 }
 
-/** 09-11-2026 (para columnas date, sin conversión de zona) */
+/** 09/11/2026 (para columnas date, sin conversión de zona) */
 export function fecha(valor: string | null | undefined): string {
   if (!valor) return "—";
   if (/^\d{4}-\d{2}-\d{2}$/.test(valor))
-    return dayjs(valor).format("DD-MM-YYYY");
-  return aLocal(valor)?.format("DD-MM-YYYY") ?? "—";
+    return dayjs(valor).format("DD/MM/YYYY");
+  return aLocal(valor)?.format("DD/MM/YYYY") ?? "—";
 }
 
 export function hora(valor: string | null | undefined): string {
   return aLocal(valor)?.format("HH:mm") ?? "—";
 }
 
-/** «lunes 9 de noviembre, 15:30» */
+/** «lunes 09/11/2026, 15:30»: el día de la semana ayuda a ubicarse */
 export function fechaLarga(
   valor: string | null | undefined,
   conHora = true,
 ): string {
   const d = aLocal(valor);
   if (!d) return "—";
-  return d.format(
-    conHora ? "dddd D [de] MMMM, HH:mm" : "dddd D [de] MMMM [de] YYYY",
-  );
+  return d.format(conHora ? "dddd DD/MM/YYYY, HH:mm" : "dddd DD/MM/YYYY");
 }
 
 /** «hace 3 horas», «en 2 días» */
@@ -67,12 +65,12 @@ export function relativo(valor: string | null | undefined): string {
   return d ? d.from(ahoraLocal()) : "—";
 }
 
-/** Valor para <input type="datetime-local"> en hora local. */
+/** Valor de un campo con fecha y hora, en hora local */
 export function aInputLocal(valor: string | null | undefined): string {
   return aLocal(valor)?.format("YYYY-MM-DDTHH:mm") ?? "";
 }
 
-/** Convierte el valor de un <input type="datetime-local"> (hora Chile) a ISO UTC */
+/** Convierte el valor de un campo con fecha y hora (hora Chile) a ISO UTC */
 export function desdeInputLocal(valor: string): string {
   return dayjs.tz(valor, ZONA).utc().format("YYYY-MM-DDTHH:mm:ss[Z]");
 }

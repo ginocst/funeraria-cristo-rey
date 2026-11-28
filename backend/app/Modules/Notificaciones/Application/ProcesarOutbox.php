@@ -62,7 +62,7 @@ class ProcesarOutbox
                 $this->conRol('Administrador')->reject(fn (Usuario $u) => $u->id === $p['usuario_id']),
                 'info',
                 'Solicitud de días libres',
-                "{$p['nombre']} pide {$this->dias($p['dias'])} desde el {$p['desde']}. Motivo: {$p['motivo']}",
+                "{$p['nombre']} pide {$this->dias($p['dias'])}, del {$p['desde']} al {$p['hasta']}. Motivo: {$p['motivo']}",
                 '/dias-libres',
             ],
             'dias_libres.aprobados' => [

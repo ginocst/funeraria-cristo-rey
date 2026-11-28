@@ -22,6 +22,8 @@ it('exporta los gastos del mes con las compras de mercadería sin sumarlas dos v
     $marcas = ['created_at' => now(), 'updated_at' => now()];
     DB::table('gastos')->insert(['sucursal_id' => $this->base['sucursal'], 'categoria' => 'Combustible', 'descripcion' => 'Bencina', 'monto' => 45000, 'fecha' => $hoy, ...$marcas]);
     DB::table('gastos')->insert(['sucursal_id' => $this->base['sucursal'], 'categoria' => 'Otros', 'descripcion' => 'Eliminado', 'monto' => 999, 'fecha' => $hoy, 'deleted_at' => now(), ...$marcas]);
+    // Una compra anotada a mano también aparece en el detalle de compras
+    DB::table('gastos')->insert(['sucursal_id' => $this->base['sucursal'], 'categoria' => 'Compra de mercadería', 'descripcion' => 'Reposición anotada a mano', 'monto' => 100000, 'fecha' => $hoy, ...$marcas]);
     $this->actingAs($this->admin)->postJson("/api/productos/{$this->base['producto']}/ingresos", ['cantidad' => 2, 'costo_unitario' => 300000, 'documento' => 'F-9'])->assertOk();
 
     $this->get("/api/gastos/mensual.pdf?mes=$mes")->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -30,10 +32,10 @@ it('exporta los gastos del mes con las compras de mercadería sin sumarlas dos v
     $totales = $filas->filter(fn (array $f) => $f[0] === 'Total')->values();
 
     expect($primera)->toContain('Resumen por categoría', 'Detalle de gastos', 'Compras de mercadería (incluidas en el detalle)')
-        // Resumen, detalle y compras: las compras ya están dentro de los 645.000
-        ->and($totales[0][2])->toEqual(645000)
-        ->and($totales[1][5])->toEqual(645000)
-        ->and($totales[2][5])->toEqual(600000)
+        // Resumen, detalle y compras: las compras ya están dentro de los 745.000
+        ->and($totales[0][2])->toEqual(745000)
+        ->and($totales[1][5])->toEqual(745000)
+        ->and($totales[2][5])->toEqual(700000)
         ->and($totales[2][3])->toEqual(2)
         ->and($filas->flatten())->toContain('F-9')->not->toContain('Eliminado');
 });

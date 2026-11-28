@@ -1,5 +1,5 @@
 @php($f = \App\Modules\Reportes\Application\Formato::class)
-@php($dia = fn ($fecha) => \Carbon\Carbon::parse($fecha)->format('d-m-Y'))
+@php($dia = fn ($fecha) => \Carbon\Carbon::parse($fecha)->format('d/m/Y'))
 @extends('pdf.layout')
 @section('titulo', 'Reporte de gastos')
 @section('subtitulo', $f::mesLargo($mes))
@@ -71,11 +71,11 @@
     @forelse($compras as $c)
     <tr>
         <td style="white-space:nowrap">{{ $dia($c->fecha) }}</td>
-        <td>{{ $c->producto }}<br><span class="sub">{{ $c->codigo }}</span></td>
+        <td>{{ $c->producto ?? $c->descripcion }}@if($c->codigo)<br><span class="sub">{{ $c->codigo }}</span>@endif</td>
         <td>{{ $c->documento ?? '—' }}</td>
         <td>{{ $c->recibido_por ?? '—' }}</td>
-        <td class="num">{{ $c->cantidad }}</td>
-        <td class="num">{{ $f::pesos($c->costo_unitario) }}</td>
+        <td class="num">{{ $c->cantidad ?? '—' }}</td>
+        <td class="num">{{ $c->costo_unitario === null ? '—' : $f::pesos($c->costo_unitario) }}</td>
         <td class="num">{{ $f::pesos($c->monto) }}</td>
     </tr>
     @empty

@@ -8,6 +8,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  createFilterOptions,
   FormControlLabel,
   IconButton,
   InputAdornment,
@@ -34,6 +35,7 @@ import type {
   Sucursal,
 } from "../../api/tipos";
 import { colores } from "../../app/tema";
+import { CampoFecha } from "../../components/CampoFecha";
 import { Encabezado } from "../../components/Encabezado";
 import { TIPOS_PRODUCTO } from "../../components/Estados";
 import { useAvisar } from "../../components/Notificador";
@@ -41,13 +43,8 @@ import { Seccion } from "../../components/Seccion";
 import { aInputLocal, desdeInputLocal, hora, pesos } from "../../lib/formato";
 import { buscarSala, ESTADOS_SALA } from "../salas/estados";
 
-const CEMENTERIOS = [
-  "Cementerio General de Temuco",
-  "Cementerio de Padre Las Casas",
-  "Cementerio Parque Temuco",
-  "Cementerio de Labranza",
-  "Crematorio de Temuco",
-];
+/** Salas que contienen lo escrito, sin distinguir mayúsculas ni acentos */
+const coincidencias = createFilterOptions<string>({ trim: true });
 
 const crearEsquema = (esUrna: (productoId: number) => boolean) =>
   z
@@ -475,13 +472,13 @@ export default function FormSolicitud() {
                 name="velatorio_inicio"
                 control={control}
                 render={({ field }) => (
-                  <TextField
-                    {...field}
-                    type="datetime-local"
-                    label="Inicio del velatorio"
-                    slotProps={{ inputLabel: { shrink: true } }}
+                  <CampoFecha
+                    conHora
+                    etiqueta="Inicio del velatorio"
+                    valor={field.value}
+                    alCambiar={field.onChange}
                     error={!!errors.velatorio_inicio}
-                    helperText={errors.velatorio_inicio?.message}
+                    ayuda={errors.velatorio_inicio?.message}
                   />
                 )}
               />
@@ -493,7 +490,12 @@ export default function FormSolicitud() {
                     freeSolo
                     // Solo las salas de la funeraria: cualquier otro lugar se escribe a mano
                     options={salas.data?.map((s) => s.lugar) ?? []}
-                    filterOptions={(opciones) => opciones}
+                    // Al escribir otro lugar las salas desaparecen; con una elegida se ven todas
+                    filterOptions={(opciones, estado) =>
+                      opciones.includes(estado.inputValue)
+                        ? opciones
+                        : coincidencias(opciones, estado)
+                    }
                     getOptionDisabled={(lugar) => !!impedimento(lugar)}
                     renderOption={({ key, ...props }, lugar) => (
                       <li key={key} {...props}>
@@ -527,13 +529,13 @@ export default function FormSolicitud() {
                 name="traslado_at"
                 control={control}
                 render={({ field }) => (
-                  <TextField
-                    {...field}
-                    type="datetime-local"
-                    label="Fecha y hora del traslado"
-                    slotProps={{ inputLabel: { shrink: true } }}
+                  <CampoFecha
+                    conHora
+                    etiqueta="Fecha y hora del traslado"
+                    valor={field.value}
+                    alCambiar={field.onChange}
                     error={!!errors.traslado_at}
-                    helperText={
+                    ayuda={
                       errors.traslado_at?.message ??
                       (disponibilidad.data
                         ? `Compromiso estimado: ${hora(disponibilidad.data.inicio)} a ${hora(disponibilidad.data.fin)}`
@@ -577,22 +579,14 @@ export default function FormSolicitud() {
                 name="lugar_sepultura"
                 control={control}
                 render={({ field }) => (
-                  <Autocomplete
-                    freeSolo
-                    options={CEMENTERIOS}
-                    value={field.value}
-                    onInputChange={(_, v) => field.onChange(v)}
-                    renderInput={(p) => (
-                      <TextField
-                        {...p}
-                        label="Dónde será sepultado"
-                        error={!!errors.lugar_sepultura}
-                        helperText={
-                          errors.lugar_sepultura?.message ??
-                          "Dirección del lugar"
-                        }
-                      />
-                    )}
+                  <TextField
+                    {...field}
+                    label="Dónde será sepultado"
+                    error={!!errors.lugar_sepultura}
+                    helperText={
+                      errors.lugar_sepultura?.message ??
+                      "Indique dónde será sepultado"
+                    }
                   />
                 )}
               />

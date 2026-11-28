@@ -157,7 +157,7 @@ export default function DetalleExpediente() {
         titulo={e.difunto.nombre}
         descripcion={
           <>
-            Expediente {e.codigo}, sucursal {e.sucursal.nombre}. Abierto el{" "}
+            Expediente {e.codigo}, {e.sucursal.nombre}. Abierto el{" "}
             {fecha(e.created_at)}.
           </>
         }

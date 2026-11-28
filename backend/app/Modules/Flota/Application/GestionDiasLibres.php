@@ -11,21 +11,28 @@ use App\Shared\Domain\ReglaNegocioException;
 use App\Shared\Infrastructure\HoraLocal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Días libres: el personal los pide indicando cuántos y por qué;
- * el administrador aprueba o rechaza explicando el motivo
+ * Días libres: el personal los pide indicando desde y hasta cuándo, y por qué;
+ * el administrador aprueba (todo o hasta una fecha anterior) o rechaza explicando el motivo
  */
 class GestionDiasLibres
 {
+    private const MAXIMO_DIAS = 30;
+
     public function __construct(private IEventos $eventos, private IAuditoria $auditoria) {}
 
-    public function solicitar(Usuario $usuario, string $desde, int $dias, string $motivo): SolicitudDiasLibres
+    public function solicitar(Usuario $usuario, string $desde, string $hasta, string $motivo): SolicitudDiasLibres
     {
-        return DB::transaction(function () use ($usuario, $desde, $dias, $motivo) {
+        $dias = $this->dias($desde, $hasta);
+        if ($dias > self::MAXIMO_DIAS) {
+            throw ValidationException::withMessages(['hasta' => 'Puede pedir como máximo '.self::MAXIMO_DIAS.' días seguidos.']);
+        }
+
+        return DB::transaction(function () use ($usuario, $desde, $hasta, $dias, $motivo) {
             // Dos envíos simultáneos de la misma persona no pueden saltarse la revisión de fechas
             $this->bloquear($usuario->id);
-            $hasta = $this->hasta($desde, $dias);
             $this->exigirSinAusencia($usuario->id, $desde, $hasta);
             $this->exigirSinPendiente($usuario->id, $desde, $hasta);
 
@@ -37,16 +44,17 @@ class GestionDiasLibres
         });
     }
 
-    public function aprobar(int $id, int $dias, Usuario $evaluador): SolicitudDiasLibres
+    public function aprobar(int $id, string $hasta, Usuario $evaluador): SolicitudDiasLibres
     {
-        return DB::transaction(function () use ($id, $dias, $evaluador) {
+        return DB::transaction(function () use ($id, $hasta, $evaluador) {
             $solicitud = $this->pendiente($id, $evaluador);
-            if ($dias > $solicitud->dias) {
-                throw new ReglaNegocioException("No puede aprobar más días de los solicitados ({$solicitud->dias}).", 'dias');
-            }
-            $this->bloquear($solicitud->usuario_id);
             $desde = $solicitud->desde->toDateString();
-            $hasta = $this->hasta($desde, $dias);
+            // Se aprueba desde la fecha pedida, hasta la misma fecha final o una anterior
+            if ($hasta < $desde || $hasta > $solicitud->hasta) {
+                throw ValidationException::withMessages(['hasta' => 'La fecha debe estar entre el primer y el último día solicitados.']);
+            }
+            $dias = $this->dias($desde, $hasta);
+            $this->bloquear($solicitud->usuario_id);
             $this->exigirSinAusencia($solicitud->usuario_id, $desde, $hasta);
             $this->exigirSinServicios($solicitud->usuario_id, $desde, $hasta);
 
@@ -89,9 +97,10 @@ class GestionDiasLibres
         DB::table('usuarios')->where('id', $usuarioId)->lockForUpdate()->value('id');
     }
 
-    private function hasta(string $desde, int $dias): string
+    /** Días corridos entre dos fechas, contando ambas */
+    private function dias(string $desde, string $hasta): int
     {
-        return CarbonImmutable::parse($desde)->addDays($dias - 1)->toDateString();
+        return (int) CarbonImmutable::parse($desde)->diffInDays(CarbonImmutable::parse($hasta)) + 1;
     }
 
     private function exigirSinAusencia(int $usuarioId, string $desde, string $hasta): void
@@ -133,8 +142,8 @@ class GestionDiasLibres
             'nombre' => $nombre,
             'dias' => $dias,
             'dias_pedidos' => $s->dias,
-            'desde' => $s->desde->format('d-m-Y'),
-            'hasta' => CarbonImmutable::parse($hasta)->format('d-m-Y'),
+            'desde' => $s->desde->format('d/m/Y'),
+            'hasta' => CarbonImmutable::parse($hasta)->format('d/m/Y'),
             'motivo' => $motivo,
         ]);
     }

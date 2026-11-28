@@ -17,7 +17,7 @@ final class HoraLocal
         return $fecha ? CarbonImmutable::instance($fecha)->setTimezone(self::zona()) : null;
     }
 
-    public static function formato(?\DateTimeInterface $fecha, string $formato = 'd-m-Y H:i'): string
+    public static function formato(?\DateTimeInterface $fecha, string $formato = 'd/m/Y H:i'): string
     {
         return $fecha ? self::aLocal($fecha)->format($formato) : '—';
     }

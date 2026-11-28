@@ -11,11 +11,19 @@ beforeEach(function () {
 
 function pedirDias($prueba, $usuario, int $dias = 3, string $cuando = '+10 days', string $motivo = 'Matrimonio de un familiar')
 {
+    $desde = now('America/Santiago')->modify($cuando);
+
     return $prueba->actingAs($usuario)->postJson('/api/dias-libres', [
-        'desde' => now('America/Santiago')->modify($cuando)->toDateString(),
-        'dias' => $dias,
+        'desde' => $desde->toDateString(),
+        'hasta' => $desde->addDays($dias - 1)->toDateString(),
         'motivo' => $motivo,
     ]);
+}
+
+/** Fecha local dentro de $n días */
+function dia(int $n): string
+{
+    return now('America/Santiago')->addDays($n)->toDateString();
 }
 
 it('avisa al administrador cuando alguien pide días libres', function () {
@@ -31,7 +39,7 @@ it('avisa al administrador cuando alguien pide días libres', function () {
 it('al aprobar menos días registra la ausencia por los aprobados y avisa a quien pidió', function () {
     $id = pedirDias($this, $this->operario, 5)->json('id');
 
-    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['dias' => 2])
+    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(11)])
         ->assertOk()->assertJsonPath('estado', 'aprobada')->assertJsonPath('dias_aprobados', 2);
     app(ProcesarOutbox::class)->lote();
 
@@ -45,8 +53,9 @@ it('al aprobar menos días registra la ausencia por los aprobados y avisa a quie
 it('no permite aprobar más días de los pedidos ni resolver dos veces', function () {
     $id = pedirDias($this, $this->operario, 2)->json('id');
 
-    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['dias' => 3])->assertStatus(422);
-    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['dias' => 2])->assertOk();
+    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(12)])->assertJsonValidationErrorFor('hasta');
+    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(9)])->assertJsonValidationErrorFor('hasta');
+    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(11)])->assertOk();
     $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/rechazar", ['motivo' => 'Cambio de planes'])
         ->assertStatus(409)->assertJsonPath('codigo', 'resuelta');
 });
@@ -70,7 +79,7 @@ it('cada persona ve solo sus solicitudes y no puede resolverlas', function () {
 
     $this->actingAs($this->operario)->getJson('/api/dias-libres')->assertOk()->assertJsonCount(1);
     $this->actingAs($this->admin)->getJson('/api/dias-libres')->assertOk()->assertJsonCount(2);
-    $this->actingAs($this->operario)->postJson("/api/dias-libres/$id/aprobar", ['dias' => 1])->assertForbidden();
+    $this->actingAs($this->operario)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(10)])->assertForbidden();
     $this->actingAs($coordinador)->postJson("/api/dias-libres/$id/rechazar", ['motivo' => 'No corresponde'])->assertForbidden();
 });
 
@@ -81,7 +90,7 @@ it('el administrador no pide días y quien tiene la suplencia no resuelve los su
     $id = pedirDias($this, $coordinador)->json('id');
     $this->actingAs($this->admin)->postJson("/api/usuarios/{$coordinador->id}/suplencia", ['hasta' => now()->addDays(3)->toDateString()])->assertOk();
 
-    $this->actingAs($coordinador->fresh())->postJson("/api/dias-libres/$id/aprobar", ['dias' => 1])
+    $this->actingAs($coordinador->fresh())->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(10)])
         ->assertStatus(409)->assertJsonPath('codigo', 'propia');
 });
 
@@ -90,6 +99,12 @@ it('rechaza fechas pasadas y solicitudes que se cruzan con otra pendiente', func
     pedirDias($this, $this->operario, 5, '+10 days')->assertCreated();
     pedirDias($this, $this->operario, 1, '+14 days')->assertStatus(409)->assertJsonPath('codigo', 'pendiente');
     pedirDias($this, $this->operario, 1, '+15 days')->assertCreated();
+});
+
+it('cuenta los días entre ambas fechas y limita el período a 30', function () {
+    pedirDias($this, $this->operario, 0)->assertJsonValidationErrorFor('hasta');
+    pedirDias($this, $this->operario, 31)->assertJsonValidationErrorFor('hasta');
+    pedirDias($this, $this->operario, 30)->assertCreated()->assertJsonPath('dias', 30)->assertJsonPath('hasta', dia(39));
 });
 
 it('no deja aprobar días en que la persona tiene un servicio confirmado', function () {
@@ -102,7 +117,7 @@ it('no deja aprobar días en que la persona tiene un servicio confirmado', funct
     $this->actingAs($this->admin)->postJson("/api/solicitudes/$solicitud/aceptar", [], ['Idempotency-Key' => 'dias-1'])->assertOk();
     $id = pedirDias($this, $this->operario, 2, '+10 days')->json('id');
 
-    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['dias' => 2])
+    $this->actingAs($this->admin)->postJson("/api/dias-libres/$id/aprobar", ['hasta' => dia(11)])
         ->assertStatus(409)->assertJsonPath('codigo', 'servicios');
     expect(DB::table('ausencias')->count())->toBe(0);
 });

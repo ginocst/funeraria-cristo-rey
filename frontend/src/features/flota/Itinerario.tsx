@@ -29,6 +29,7 @@ import {
   fecha,
   hora,
   relativo,
+  fechaLarga,
 } from "../../lib/formato";
 import { enlaceRuta } from "../../lib/mapas";
 
@@ -112,9 +113,7 @@ export default function Itinerario() {
                 }}
               >
                 <Typography sx={{ fontWeight: 600 }}>
-                  {capitalizar(
-                    aLocal(i.traslado_at)!.format("dddd D [de] MMMM"),
-                  )}
+                  {capitalizar(fechaLarga(i.traslado_at, false))}
                 </Typography>
                 <Typography
                   sx={{
@@ -180,7 +179,7 @@ export default function Itinerario() {
                   ))}
                 </Stack>
                 <Typography variant="caption" color="text.secondary">
-                  {i.codigo}, sucursal {i.sucursal}
+                  {i.codigo}, {i.sucursal}
                 </Typography>
               </Stack>
             </Box>

@@ -18,6 +18,7 @@ import { api, type Pagina } from "../../api/cliente";
 import type { FilaExpediente, FilaPago, Resumen } from "../../api/tipos";
 import { colores } from "../../app/tema";
 import { useSesion } from "../../auth/Sesion";
+import { CampoFecha } from "../../components/CampoFecha";
 import { Encabezado } from "../../components/Encabezado";
 import { Seccion } from "../../components/Seccion";
 import { DosLineas, Tabla } from "../../components/Tabla";
@@ -85,27 +86,23 @@ export default function Pagos() {
           spacing={1.5}
           sx={{ p: 2, flexWrap: "wrap", gap: 1.5 }}
         >
-          <TextField
-            type="date"
-            label="Desde"
-            value={desde}
-            onChange={(e) => {
-              setDesde(e.target.value);
+          <CampoFecha
+            etiqueta="Desde"
+            valor={desde}
+            alCambiar={(v) => {
+              setDesde(v);
               setPagina(1);
             }}
-            slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ width: 180 }}
+            sx={{ width: 190 }}
           />
-          <TextField
-            type="date"
-            label="Hasta"
-            value={hasta}
-            onChange={(e) => {
-              setHasta(e.target.value);
+          <CampoFecha
+            etiqueta="Hasta"
+            valor={hasta}
+            alCambiar={(v) => {
+              setHasta(v);
               setPagina(1);
             }}
-            slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ width: 180 }}
+            sx={{ width: 190 }}
           />
         </Stack>
         <Tabla

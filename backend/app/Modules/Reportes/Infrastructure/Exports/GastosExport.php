@@ -55,9 +55,9 @@ class GastosExport implements Export, WithMultipleSheets
                 'filas' => collect($this->datos['compras'])->map(fn ($c) => [
                     $fecha($c->fecha),
                     $c->codigo,
-                    $c->producto,
-                    (int) $c->cantidad,
-                    (int) $c->costo_unitario,
+                    $c->producto ?? $c->descripcion,
+                    $c->cantidad === null ? null : (int) $c->cantidad,
+                    $c->costo_unitario === null ? null : (int) $c->costo_unitario,
                     (int) $c->monto,
                     $c->documento,
                     $c->proveedor,

@@ -34,18 +34,21 @@ class DiasLibresController extends Controller
         $hoy = now(HoraLocal::zona())->toDateString();
         $d = $request->validate([
             'desde' => ['required', 'date_format:Y-m-d', "after_or_equal:$hoy"],
-            'dias' => ['required', 'integer', 'between:1,30'],
+            'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde'],
             'motivo' => ['required', 'string', 'min:5', 'max:250'],
-        ], ['desde.after_or_equal' => 'La fecha no puede ser anterior a hoy.']);
+        ], [
+            'desde.after_or_equal' => 'La fecha no puede ser anterior a hoy.',
+            'hasta.after_or_equal' => 'La fecha final no puede ser anterior a la inicial.',
+        ]);
 
-        return response()->json($this->gestion->solicitar($request->user(), $d['desde'], (int) $d['dias'], $d['motivo']), 201);
+        return response()->json($this->gestion->solicitar($request->user(), $d['desde'], $d['hasta'], $d['motivo']), 201);
     }
 
     public function aprobar(Request $request, int $id): JsonResponse
     {
-        $d = $request->validate(['dias' => ['required', 'integer', 'between:1,30']]);
+        $d = $request->validate(['hasta' => ['required', 'date_format:Y-m-d']]);
 
-        return response()->json($this->gestion->aprobar($id, (int) $d['dias'], $request->user()));
+        return response()->json($this->gestion->aprobar($id, $d['hasta'], $request->user()));
     }
 
     public function rechazar(Request $request, int $id): JsonResponse

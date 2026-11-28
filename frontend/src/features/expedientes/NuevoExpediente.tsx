@@ -19,6 +19,7 @@ import { z } from "zod";
 import { api, leerError, type Pagina } from "../../api/cliente";
 import type { Cliente, Convenio, Expediente, Sucursal } from "../../api/tipos";
 import { useSesion } from "../../auth/Sesion";
+import { CampoFecha } from "../../components/CampoFecha";
 import { Encabezado } from "../../components/Encabezado";
 import { useAvisar } from "../../components/Notificador";
 import { Seccion } from "../../components/Seccion";
@@ -391,16 +392,13 @@ export default function NuevoExpediente() {
               name="difunto.fecha_fallecimiento"
               control={control}
               render={({ field }) => (
-                <TextField
-                  {...field}
-                  type="date"
-                  label="Fecha de fallecimiento"
-                  slotProps={{
-                    inputLabel: { shrink: true },
-                    htmlInput: { max: hoy },
-                  }}
+                <CampoFecha
+                  etiqueta="Fecha de fallecimiento"
+                  valor={field.value}
+                  alCambiar={field.onChange}
+                  maximo={hoy}
                   error={!!errors.difunto?.fecha_fallecimiento}
-                  helperText={errors.difunto?.fecha_fallecimiento?.message}
+                  ayuda={errors.difunto?.fecha_fallecimiento?.message}
                 />
               )}
             />
@@ -408,13 +406,13 @@ export default function NuevoExpediente() {
               name="difunto.fecha_nacimiento"
               control={control}
               render={({ field }) => (
-                <TextField
-                  {...field}
-                  type="date"
-                  label="Fecha de nacimiento (opcional)"
-                  slotProps={{ inputLabel: { shrink: true } }}
+                <CampoFecha
+                  etiqueta="Fecha de nacimiento (opcional)"
+                  valor={field.value}
+                  alCambiar={field.onChange}
+                  maximo={hoy}
                   error={!!errors.difunto?.fecha_nacimiento}
-                  helperText={errors.difunto?.fecha_nacimiento?.message}
+                  ayuda={errors.difunto?.fecha_nacimiento?.message}
                 />
               )}
             />

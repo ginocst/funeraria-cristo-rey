@@ -41,6 +41,7 @@ describe("rutas en Google Maps", () => {
       "Cementerio General de Temuco",
       "Domicilio particular",
       "Cementerio Parque Temuco, Patio 7",
+      "Villa Los Ríos, casa 28, Temuco",
     ])
       expect(direccionParaMapa(lugar)).toBe(lugar);
   });

@@ -36,7 +36,7 @@
                 </tr>
                 <tr>
                     <td class="k">Fallecimiento</td>
-                    <td>{{ $e->difunto->fecha_fallecimiento?->format('d-m-Y') }}</td>
+                    <td>{{ $e->difunto->fecha_fallecimiento?->format('d/m/Y') }}</td>
                 </tr>
             </table>
         </td>

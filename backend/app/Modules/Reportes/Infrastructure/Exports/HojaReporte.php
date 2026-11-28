@@ -32,8 +32,9 @@ class HojaReporte implements Export, WithEvents, WithTitle
         'entero' => '#,##0',
         'decimal' => '#,##0.0',
         'porcentaje' => '0.0%',
-        'fecha' => 'dd-mm-yyyy',
-        'fechahora' => 'dd-mm-yyyy hh:mm',
+        // La barra va escapada: sin eso Excel pone el separador de la configuración regional
+        'fecha' => 'dd\/mm\/yyyy',
+        'fechahora' => 'dd\/mm\/yyyy hh:mm',
     ];
 
     public function __construct(

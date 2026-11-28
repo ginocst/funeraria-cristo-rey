@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finanzas\Application;
 
+use App\Modules\Finanzas\Http\Controllers\GastoController;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -17,12 +18,14 @@ class ResumenGastos
 
         $gastos = $delMes()->leftJoin('sucursales as su', 'su.id', '=', 'g.sucursal_id')
             ->get(['g.fecha', 'g.categoria', 'g.descripcion', 'pr.nombre as proveedor', 'su.nombre as sucursal', 'g.monto']);
-        // Las compras son parte de los gastos anteriores: aquí se agrega qué entró y a qué costo
-        $compras = $delMes()->join('compras_mercaderia as c', fn ($j) => $j->on('c.gasto_id', '=', 'g.id')->where('c.estado', 'validada'))
-            ->join('movimientos_stock as m', 'm.id', '=', 'c.movimiento_id')
-            ->join('productos as p', 'p.id', '=', 'm.producto_id')
+        // Las compras son parte de los gastos anteriores: aquí se agrega qué entró y a qué costo.
+        // Las anotadas a mano no tienen ingreso asociado y se muestran con su descripción
+        $compras = $delMes()->leftJoin('compras_mercaderia as c', fn ($j) => $j->on('c.gasto_id', '=', 'g.id')->where('c.estado', 'validada'))
+            ->leftJoin('movimientos_stock as m', 'm.id', '=', 'c.movimiento_id')
+            ->leftJoin('productos as p', 'p.id', '=', 'm.producto_id')
             ->leftJoin('usuarios as u', 'u.id', '=', 'm.created_by')
-            ->get(['g.fecha', 'p.codigo', 'p.nombre as producto', 'm.cantidad', 'c.costo_unitario', 'g.monto', 'm.documento', 'pr.nombre as proveedor', 'u.nombre as recibido_por']);
+            ->where(fn ($q) => $q->whereNotNull('c.id')->orWhere('g.categoria', GastoController::COMPRA_MERCADERIA))
+            ->get(['g.fecha', 'g.descripcion', 'p.codigo', 'p.nombre as producto', 'm.cantidad', 'c.costo_unitario', 'g.monto', 'm.documento', 'pr.nombre as proveedor', 'u.nombre as recibido_por']);
 
         return [
             'mes' => $mes,

@@ -69,7 +69,7 @@
     </tr>
     @forelse($donaciones as $d)
     <tr>
-        <td>{{ \Carbon\Carbon::parse($d->fecha)->format('d-m-Y') }}</td>@unless($organizacion)<td>{{ $d->organizacion }}</td>@endunless
+        <td>{{ \Carbon\Carbon::parse($d->fecha)->format('d/m/Y') }}</td>@unless($organizacion)<td>{{ $d->organizacion }}</td>@endunless
         <td>{{ $d->descripcion ?? '—' }}</td>
         <td class="num">{{ $f::pesos($d->monto) }}</td>
     </tr>

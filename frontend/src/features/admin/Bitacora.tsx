@@ -4,6 +4,11 @@ import {
   IconButton,
   MenuItem,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   TextField,
   Typography,
 } from "@mui/material";
@@ -11,11 +16,12 @@ import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Pagina } from "../../api/cliente";
-import type { Auditoria } from "../../api/tipos";
+import type { Auditoria, Sucursal } from "../../api/tipos";
 import { Encabezado } from "../../components/Encabezado";
 import { Seccion } from "../../components/Seccion";
 import { DosLineas, Tabla } from "../../components/Tabla";
 import { fechaHora } from "../../lib/formato";
+import { filasDetalle } from "./detalleBitacora";
 
 const ACCIONES: Record<string, string> = {
   crear: "Creó",
@@ -68,6 +74,79 @@ const ACCIONES: Record<string, string> = {
   reporte_stock_excel: "Generó el stock en Excel",
 };
 
+/** Nombre de cada tipo de registro */
+const REGISTROS: Record<string, string> = {
+  solicitudes: "Solicitudes",
+  pagos: "Pagos",
+  expedientes: "Expedientes",
+  actividades: "Actividades",
+  clientes: "Clientes",
+  convenios: "Convenios",
+  productos: "Productos",
+  proveedores: "Proveedores",
+  vehiculos: "Vehículos",
+  ausencias: "Ausencias",
+  dias_libres: "Días libres",
+  donaciones: "Donaciones",
+  organizaciones: "Organizaciones",
+  categorias_organizacion: "Categorías de organización",
+  salas_velatorias: "Salas velatorias",
+  gastos: "Gastos",
+  compras_mercaderia: "Compras de mercadería",
+  sucursales: "Sucursales",
+  medios_pago: "Medios de pago",
+  usuarios: "Usuarios",
+  archivos: "Documentos",
+  parametros: "Parámetros",
+  reportes: "Reportes",
+};
+
+function Cambios({ a }: { a: Auditoria }) {
+  const sucursales = useQuery({
+    queryKey: ["sucursales", "todas"],
+    queryFn: async () =>
+      (
+        await api.get<Pagina<Sucursal>>("/sucursales", {
+          params: { por_pagina: 50 },
+        })
+      ).data.data,
+  });
+  const filas = filasDetalle(a.antes, a.despues, {
+    sucursal_id: Object.fromEntries(
+      (sucursales.data ?? []).map((s) => [s.id, s.nombre]),
+    ),
+  });
+  const comparacion = !!a.antes && !!a.despues;
+  if (!filas.length)
+    return comparacion ? (
+      <Typography variant="body2" color="text.secondary">
+        Sin cambios visibles en los datos.
+      </Typography>
+    ) : null;
+  return (
+    <Table size="small" aria-label="Detalle de la acción">
+      <TableHead>
+        <TableRow>
+          <TableCell>Dato</TableCell>
+          {comparacion && <TableCell>Antes</TableCell>}
+          <TableCell>
+            {comparacion ? "Después" : a.despues ? "Valor" : "Valor eliminado"}
+          </TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {filas.map((f) => (
+          <TableRow key={f.campo}>
+            <TableCell sx={{ color: "text.secondary" }}>{f.campo}</TableCell>
+            {comparacion && <TableCell>{f.antes}</TableCell>}
+            <TableCell sx={{ whiteSpace: "pre-line" }}>{f.despues}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 function Detalle({ a }: { a: Auditoria }) {
   const [abierto, setAbierto] = useState(false);
   if (!a.antes && !a.despues && !a.motivo) return null;
@@ -77,26 +156,27 @@ function Detalle({ a }: { a: Auditoria }) {
         size="small"
         onClick={() => setAbierto(!abierto)}
         aria-label="Ver detalle"
+        aria-expanded={abierto}
         sx={{ transform: abierto ? "rotate(180deg)" : undefined }}
       >
         <ExpandMoreRoundedIcon fontSize="small" />
       </IconButton>
-      <Collapse in={abierto}>
+      <Collapse in={abierto} unmountOnExit>
         <Box
           sx={{
             mt: 1,
             p: 1.5,
             bgcolor: "background.default",
             borderRadius: 1.5,
-            fontSize: "0.78rem",
-            fontFamily: "ui-monospace, monospace",
-            whiteSpace: "pre-wrap",
             maxWidth: 520,
           }}
         >
-          {a.motivo && <div>Motivo: {a.motivo}</div>}
-          {a.antes && <div>Antes: {JSON.stringify(a.antes)}</div>}
-          {a.despues && <div>Después: {JSON.stringify(a.despues)}</div>}
+          {a.motivo && (
+            <Typography variant="body2" sx={{ mb: 1 }}>
+              <strong>Motivo:</strong> {a.motivo}
+            </Typography>
+          )}
+          <Cambios a={a} />
         </Box>
       </Collapse>
     </Box>
@@ -163,31 +243,9 @@ export default function Bitacora() {
             sx={{ width: 200 }}
           >
             <MenuItem value="">Todos</MenuItem>
-            {[
-              "solicitudes",
-              "pagos",
-              "expedientes",
-              "actividades",
-              "clientes",
-              "convenios",
-              "productos",
-              "proveedores",
-              "vehiculos",
-              "ausencias",
-              "dias_libres",
-              "donaciones",
-              "organizaciones",
-              "salas_velatorias",
-              "categorias_organizacion",
-              "gastos",
-              "compras_mercaderia",
-              "usuarios",
-              "archivos",
-              "parametros",
-              "reportes",
-            ].map((e) => (
-              <MenuItem key={e} value={e}>
-                {e}
+            {Object.entries(REGISTROS).map(([k, v]) => (
+              <MenuItem key={k} value={k}>
+                {v}
               </MenuItem>
             ))}
           </TextField>
@@ -232,7 +290,7 @@ export default function Bitacora() {
               id: "e",
               titulo: "Registro",
               render: (a) =>
-                `${a.entidad}${a.entidad_id ? ` #${a.entidad_id}` : ""}`,
+                `${REGISTROS[a.entidad] ?? a.entidad}${a.entidad_id ? ` #${a.entidad_id}` : ""}`,
             },
             { id: "d", titulo: "Detalle", render: (a) => <Detalle a={a} /> },
           ]}

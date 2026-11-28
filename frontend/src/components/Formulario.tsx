@@ -18,6 +18,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm, type FieldValues } from "react-hook-form";
 import type { z } from "zod";
 import { leerError } from "../api/cliente";
+import { CampoFecha } from "./CampoFecha";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Campo<T = any> = {
@@ -37,7 +38,8 @@ export type Campo<T = any> = {
     | "interruptor"
     | "contrasena";
   opciones?: { valor: string | number; etiqueta: string }[];
-  ayuda?: string;
+  /** Texto bajo el campo; puede calcularse con lo que ya se escribió */
+  ayuda?: string | ((valores: T) => string);
   ancho?: "completo" | "medio" | "tercio";
   deshabilitado?: boolean;
   mostrar?: (valores: T) => boolean;
@@ -149,6 +151,10 @@ export function FormularioDialogo<S extends z.ZodType>({
                     name={c.nombre}
                     control={control}
                     render={({ field, fieldState }) => {
+                      const ayuda =
+                        typeof c.ayuda === "function"
+                          ? c.ayuda(valores as z.input<S>)
+                          : c.ayuda;
                       if (c.tipo === "interruptor") {
                         return (
                           <FormControlLabel
@@ -176,7 +182,7 @@ export function FormularioDialogo<S extends z.ZodType>({
                             value={valor}
                             onChange={(e) => field.onChange(e.target.value)}
                             error={!!fieldState.error}
-                            helperText={fieldState.error?.message ?? c.ayuda}
+                            helperText={fieldState.error?.message ?? ayuda}
                             slotProps={{
                               select: {
                                 multiple: true,
@@ -204,6 +210,19 @@ export function FormularioDialogo<S extends z.ZodType>({
                           </TextField>
                         );
                       }
+                      if (c.tipo === "fecha" || c.tipo === "fechaHora") {
+                        return (
+                          <CampoFecha
+                            etiqueta={c.etiqueta}
+                            valor={field.value as string | undefined}
+                            alCambiar={field.onChange}
+                            conHora={c.tipo === "fechaHora"}
+                            deshabilitado={c.deshabilitado}
+                            error={!!fieldState.error}
+                            ayuda={fieldState.error?.message ?? ayuda}
+                          />
+                        );
+                      }
                       const numerico =
                         c.tipo === "numero" ||
                         c.tipo === "pesos" ||
@@ -225,24 +244,16 @@ export function FormularioDialogo<S extends z.ZodType>({
                           type={
                             numerico
                               ? "number"
-                              : c.tipo === "fecha"
-                                ? "date"
-                                : c.tipo === "fechaHora"
-                                  ? "datetime-local"
-                                  : c.tipo === "email"
-                                    ? "email"
-                                    : c.tipo === "contrasena"
-                                      ? "password"
-                                      : "text"
+                              : c.tipo === "email"
+                                ? "email"
+                                : c.tipo === "contrasena"
+                                  ? "password"
+                                  : "text"
                           }
                           disabled={c.deshabilitado}
                           error={!!fieldState.error}
-                          helperText={fieldState.error?.message ?? c.ayuda}
+                          helperText={fieldState.error?.message ?? ayuda}
                           slotProps={{
-                            inputLabel:
-                              c.tipo === "fecha" || c.tipo === "fechaHora"
-                                ? { shrink: true }
-                                : undefined,
                             input:
                               c.tipo === "pesos"
                                 ? {

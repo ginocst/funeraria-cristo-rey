@@ -1,6 +1,7 @@
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import { useState } from "react";
 import { z } from "zod";
 import { api, leerError } from "../../api/cliente";
@@ -37,30 +38,50 @@ const periodo = (s: SolicitudDiasLibres) =>
     </>
   );
 
-const numeroDeDias = (maximo: number) =>
-  z
-    .number({ message: "Indique cuántos días" })
-    .int("Debe ser un número entero")
-    .min(1, "Mínimo 1 día")
-    .max(maximo, `Máximo ${cuantos(maximo)}`);
+const MAXIMO_DIAS = 30;
+
+/** Días corridos entre dos fechas, contando ambas */
+const diasEntre = (desde: string, hasta: string) =>
+  dayjs(hasta).diff(dayjs(desde), "day") + 1;
 
 const esquemaPedido = (hoy: string) =>
+  z
+    .object({
+      desde: z
+        .string()
+        .min(1, "Indique la fecha")
+        .refine((d) => d >= hoy, "La fecha no puede ser anterior a hoy"),
+      hasta: z.string().min(1, "Indique la fecha"),
+      motivo: z
+        .string()
+        .trim()
+        .min(5, "Explique el motivo (mínimo 5 caracteres)")
+        .max(250, "Máximo 250 caracteres"),
+    })
+    .refine((d) => d.hasta >= d.desde, {
+      path: ["hasta"],
+      message: "No puede ser anterior a la fecha inicial",
+    })
+    .refine((d) => diasEntre(d.desde, d.hasta) <= MAXIMO_DIAS, {
+      path: ["hasta"],
+      message: `Máximo ${MAXIMO_DIAS} días seguidos`,
+    });
+
+/** La aprobación va desde la fecha pedida hasta la misma final o una anterior */
+const esquemaAprobacion = (desde: string, hasta: string) =>
   z.object({
-    desde: z
+    hasta: z
       .string()
       .min(1, "Indique la fecha")
-      .refine((d) => d >= hoy, "La fecha no puede ser anterior a hoy"),
-    dias: numeroDeDias(30),
-    motivo: z
-      .string()
-      .trim()
-      .min(5, "Explique el motivo (mínimo 5 caracteres)")
-      .max(250, "Máximo 250 caracteres"),
+      .refine(
+        (h) => h >= desde && h <= hasta,
+        `Elija una fecha entre el ${fecha(desde)} y el ${fecha(hasta)}`,
+      ),
   });
 
 /**
- * Días libres: el operario y el coordinador los piden con su motivo; el
- * administrador aprueba la cantidad de días o los rechaza explicando por qué
+ * Días libres: el operario y el coordinador los piden desde y hasta una fecha, con
+ * su motivo; el administrador aprueba todo o una parte, o rechaza explicando por qué
  */
 export default function DiasLibres() {
   const { sesion, puede } = useSesion();
@@ -229,19 +250,23 @@ export default function DiasLibres() {
       <FormularioDialogo
         abierto={pidiendo}
         titulo="Pedir días libres"
-        descripcion="Los días se cuentan corridos desde la fecha de inicio."
+        descripcion="Se cuentan días corridos, incluyendo el primero y el último."
         esquema={esquemaPedido(hoy)}
         campos={[
           { nombre: "desde", etiqueta: "Desde", tipo: "fecha", ancho: "medio" },
           {
-            nombre: "dias",
-            etiqueta: "Cantidad de días",
-            tipo: "numero",
+            nombre: "hasta",
+            etiqueta: "Hasta",
+            tipo: "fecha",
             ancho: "medio",
+            ayuda: (v) =>
+              v.desde && v.hasta && v.hasta >= v.desde
+                ? `En total: ${cuantos(diasEntre(v.desde, v.hasta))}`
+                : "Último día libre",
           },
           { nombre: "motivo", etiqueta: "Motivo", tipo: "area" },
         ]}
-        valoresIniciales={{ desde: hoy, dias: 1, motivo: "" }}
+        valoresIniciales={{ desde: hoy, hasta: hoy, motivo: "" }}
         textoGuardar="Enviar solicitud"
         alCerrar={() => setPidiendo(false)}
         alGuardar={async (d) => {
@@ -256,18 +281,24 @@ export default function DiasLibres() {
         titulo="Aprobar días libres"
         descripcion={
           aprobar &&
-          `${aprobar.usuario?.nombre} pide ${cuantos(aprobar.dias)} desde el ${fecha(aprobar.desde)}. Motivo: ${aprobar.motivo}`
+          `${aprobar.usuario?.nombre} pide ${cuantos(aprobar.dias)}, del ${fecha(aprobar.desde)} al ${fecha(aprobar.hasta)}. Motivo: ${aprobar.motivo}`
         }
-        esquema={z.object({ dias: numeroDeDias(aprobar?.dias ?? 30) })}
+        esquema={esquemaAprobacion(
+          aprobar?.desde ?? hoy,
+          aprobar?.hasta ?? hoy,
+        )}
         campos={[
           {
-            nombre: "dias",
-            etiqueta: "Días que aprueba",
-            tipo: "numero",
-            ayuda: "Puede aprobar todos los pedidos o solo una parte.",
+            nombre: "hasta",
+            etiqueta: "Aprobar hasta",
+            tipo: "fecha",
+            ayuda: (v) =>
+              aprobar && v.hasta >= aprobar.desde && v.hasta <= aprobar.hasta
+                ? `Aprueba ${diasEntre(aprobar.desde, v.hasta)} de ${cuantos(aprobar.dias)}. Para aprobar solo una parte, elija una fecha anterior.`
+                : "Entre el primer y el último día pedidos",
           },
         ]}
-        valoresIniciales={{ dias: aprobar?.dias }}
+        valoresIniciales={{ hasta: aprobar?.hasta }}
         textoGuardar="Aprobar"
         alCerrar={() => setAprobar(null)}
         alGuardar={async (d) => {

@@ -11,7 +11,7 @@ import { Encabezado } from "../../components/Encabezado";
 import { EstadoSolicitudChip } from "../../components/Estados";
 import { Seccion } from "../../components/Seccion";
 import { DosLineas } from "../../components/Tabla";
-import { aLocal, capitalizar, hora } from "../../lib/formato";
+import { capitalizar, hora, fechaLarga } from "../../lib/formato";
 
 const TIPOS = {
   carroza: "Carroza",
@@ -121,7 +121,7 @@ function Agenda() {
               >
                 <Box sx={{ width: 220 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {capitalizar(aLocal(f.inicio)!.format("dddd D [de] MMMM"))}
+                    {capitalizar(fechaLarga(f.inicio, false))}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {hora(f.inicio)} a {hora(f.fin)}
