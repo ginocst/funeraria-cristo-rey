@@ -55,7 +55,7 @@ class AvisoController extends Controller
         $corto = PHP_SAPI === 'cli-server';
 
         return response()->stream(function () use ($usuarioId, $ultimo, $corto) {
-            // 25 s: menos que el tiempo de espera de CloudFront (30 s); el navegador reconecta solo
+            // 25 s: se cierra antes de los tiempos de espera del servidor y del balanceador; el navegador reconecta solo
             $fin = time() + 25;
             echo "retry: 3000\n\n";
             // Fija desde el primer momento el último id que conoce el navegador: si la conexión se corta, al reconectar continúa desde aquí

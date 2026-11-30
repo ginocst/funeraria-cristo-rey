@@ -9,7 +9,7 @@ return [
     'email' => 'email',
     'lowercase_usernames' => true,
     'home' => '/',
-    // Las rutas de autenticación quedan bajo /api/auth (CloudFront envía /api/* a la API)
+    // Las rutas de autenticación quedan bajo /api/auth (Nginx envía /api/* a la API)
     'prefix' => 'api/auth',
     'domain' => null,
     'middleware' => ['web'],

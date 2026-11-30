@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // La SPA se autentica con la sesión del servidor (Sanctum en modo SPA).
         $middleware->statefulApi();
-        // CloudFront y el balanceador de carga están delante de la API.
+        // El balanceador de carga está delante de la API.
         $middleware->trustProxies(at: '*');
         $middleware->alias([
             'mfa' => ExigirMfa::class,

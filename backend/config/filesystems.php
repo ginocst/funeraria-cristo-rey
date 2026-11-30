@@ -29,8 +29,8 @@ return [
             'throw' => true,
         ],
 
-        // Fotos del catálogo: carpeta catalogo/ del bucket del frontend,
-        // servida por CloudFront. En desarrollo: storage/app/public
+        // Fotos del catálogo: carpeta catalogo/ del bucket AWS_BUCKET_FRONTEND,
+        // de lectura pública. En desarrollo: storage/app/public
         'catalogo' => env('CATALOGO_DRIVER', 'local') === 's3' ? [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

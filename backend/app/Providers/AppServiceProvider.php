@@ -29,8 +29,7 @@ class AppServiceProvider extends ServiceProvider
             Gate::define($permiso, fn (Usuario $usuario) => $usuario->activo && $usuario->tienePermiso($permiso));
         }
 
-        // Limitación de tasa de la API (además del límite por IP de AWS WAF).
-
+        // Limitación de tasa de la API.
         // 120 peticiones por minuto por usuario. Si la petición no tiene usuario, se cuenta por IP.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         // 60 por minuto por IP, para el catálogo que ve cualquier persona.
