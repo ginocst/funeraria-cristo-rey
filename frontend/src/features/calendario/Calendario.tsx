@@ -93,11 +93,14 @@ export default function Calendario() {
         '& .evento-fondo, & .evento-fondo *': { color: 'transparent !important' },
         '& .evento-propuesto': { borderStyle: 'dashed !important', borderWidth: '1.5px !important', opacity: 0.85 },
         '& .fc-event': { cursor: 'pointer' },
+        // El tema usa fondo vino en el botón activo: el texto debe ser blanco
+        '& button[aria-selected="true"], & button[aria-pressed="true"], & .fc-toolbar button:hover:not(:disabled), & .fc-toolbar button:active': { color: '#fff' },
         '& .fc-toolbar-title': { fontFamily: '"Cormorant Garamond", serif', fontWeight: 600, textTransform: 'capitalize' },
       }}>
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, classicThemePlugin]}
           locale={esLocale}
+          todayHint="Hoy"
           initialView="timeGridWeek"
           headerToolbar={{ start: 'prev,next today', center: 'title', end: 'dayGridMonth,timeGridWeek,listWeek' }}
           height="auto"

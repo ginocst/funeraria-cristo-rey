@@ -35,8 +35,8 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_pgsql, gd, intl, zip, bcmath
-          coverage: none
+          extensions: pdo_pgsql, gd, intl, zip, bcmath, pcntl
+          coverage: pcov
       - name: Instalar dependencias
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Estilo (Pint)
@@ -47,7 +47,13 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          vendor/bin/pest --colors=always
+          vendor/bin/pest --colors=always --coverage --min=65
+      - name: Concurrencia (cero dobles reservas)
+        env:
+          PGPASSWORD: funeraria
+        run: |
+          psql -h 127.0.0.1 -U funeraria -d funeraria_test -c "create database funeraria_concurrencia"
+          DB_DATABASE=funeraria_concurrencia php tests/Concurrencia/reservas.php 200
       - name: Auditoría de dependencias
         run: composer audit
 
@@ -66,8 +72,8 @@ jobs:
       - run: npm ci
       - name: Tipos y lint
         run: npm run lint
-      - name: Pruebas (Vitest)
-        run: npm test
+      - name: Pruebas (Vitest) con cobertura
+        run: npm run test:cobertura
       - name: Compilación
         run: npm run build
       - name: Auditoría de dependencias

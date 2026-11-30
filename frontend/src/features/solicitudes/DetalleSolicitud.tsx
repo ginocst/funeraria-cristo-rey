@@ -481,6 +481,7 @@ export default function DetalleSolicitud() {
             </Typography>
             <Box sx={{ position: "relative", mt: 2, mb: 1 }}>
               <LinearProgress
+                aria-label="Porcentaje pagado del total"
                 variant="determinate"
                 value={pctPagado}
                 color={r.abono_cumplido ? "success" : "warning"}

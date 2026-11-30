@@ -9,6 +9,7 @@ import {
   Drawer,
   IconButton,
   List,
+  ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemText,
@@ -27,6 +28,16 @@ import { MENU } from "./navegacion";
 import { colores, tema } from "./tema";
 
 const ANCHO = 252;
+
+/** Texto que solo leen los lectores de pantalla */
+const SOLO_LECTORES = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+} as const;
 
 function MenuLateral({ alNavegar }: { alNavegar?: () => void }) {
   const { puede } = useSesion();
@@ -77,43 +88,44 @@ function MenuLateral({ alNavegar }: { alNavegar?: () => void }) {
               )}
               <List dense disablePadding>
                 {items.map((it) => (
-                  <ListItemButton
-                    key={it.a}
-                    component={NavLink}
-                    to={it.a}
-                    onClick={alNavegar}
-                    selected={activo(it.a)}
-                    sx={{
-                      borderRadius: 1.5,
-                      mb: 0.25,
-                      py: 0.5,
-                      color: "rgba(255,255,255,0.8)",
-                      "& .MuiListItemIcon-root": {
-                        color: "rgba(255,255,255,0.62)",
-                        minWidth: 34,
-                      },
-                      "& svg": { fontSize: 19 },
-                      "&:hover": { bgcolor: "rgba(255,255,255,0.07)" },
-                      "&.Mui-selected, &.Mui-selected:hover": {
-                        bgcolor: "rgba(255,255,255,0.12)",
-                        color: "#fff",
-                        boxShadow: `inset 3px 0 0 ${colores.rosaCeniza}`,
+                  <ListItem key={it.a} disablePadding>
+                    <ListItemButton
+                      component={NavLink}
+                      to={it.a}
+                      onClick={alNavegar}
+                      selected={activo(it.a)}
+                      sx={{
+                        borderRadius: 1.5,
+                        mb: 0.25,
+                        py: 0.5,
+                        color: "rgba(255,255,255,0.8)",
                         "& .MuiListItemIcon-root": {
-                          color: colores.rosaCeniza,
+                          color: "rgba(255,255,255,0.62)",
+                          minWidth: 34,
                         },
-                      },
-                    }}
-                  >
-                    <ListItemIcon>{it.icono}</ListItemIcon>
-                    <ListItemText
-                      primary={it.texto}
-                      slotProps={{
-                        primary: {
-                          sx: { fontWeight: 500, fontSize: "0.875rem" },
+                        "& svg": { fontSize: 19 },
+                        "&:hover": { bgcolor: "rgba(255,255,255,0.07)" },
+                        "&.Mui-selected, &.Mui-selected:hover": {
+                          bgcolor: "rgba(255,255,255,0.12)",
+                          color: "#fff",
+                          boxShadow: `inset 3px 0 0 ${colores.rosaCeniza}`,
+                          "& .MuiListItemIcon-root": {
+                            color: colores.rosaCeniza,
+                          },
                         },
                       }}
-                    />
-                  </ListItemButton>
+                    >
+                      <ListItemIcon>{it.icono}</ListItemIcon>
+                      <ListItemText
+                        primary={it.texto}
+                        slotProps={{
+                          primary: {
+                            sx: { fontWeight: 500, fontSize: "0.875rem" },
+                          },
+                        }}
+                      />
+                    </ListItemButton>
+                  </ListItem>
                 ))}
               </List>
             </Box>
@@ -180,9 +192,12 @@ function MenuUsuario() {
           color: "inherit",
           textAlign: "left",
         }}
-        aria-label="Menú de la cuenta"
       >
+        <Box component="span" sx={SOLO_LECTORES}>
+          Menú de la cuenta
+        </Box>
         <Avatar
+          aria-hidden
           sx={{
             width: 34,
             height: 34,

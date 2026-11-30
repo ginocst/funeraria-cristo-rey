@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Modules\Identidad\Infrastructure\Models\Usuario;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -26,7 +27,18 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $clave = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
 
-            return [Limit::perMinute(5)->by($clave), Limit::perHour(20)->by($clave)];
+            // Con un limitador propio, Fortify no emite Lockout: se emite aquí para que el
+            // bloqueo quede en la bitácora
+            $bloquear = function (Request $request, array $cabeceras) {
+                event(new Lockout($request));
+
+                return response()->json(['message' => 'Demasiados intentos. Espere un momento.'], 429, $cabeceras);
+            };
+
+            return [
+                Limit::perMinute(5)->by($clave)->response($bloquear),
+                Limit::perHour(20)->by($clave)->response($bloquear),
+            ];
         });
 
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by($request->session()->get('login.id')));

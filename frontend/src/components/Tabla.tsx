@@ -52,6 +52,7 @@ export function Tabla<T>({
     <Box sx={{ position: "relative" }}>
       {cargando && (
         <LinearProgress
+          aria-label="Cargando"
           sx={{
             position: "absolute",
             top: 0,

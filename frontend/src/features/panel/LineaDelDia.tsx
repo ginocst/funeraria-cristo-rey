@@ -198,6 +198,7 @@ export function LineaDelDia({ servicios }: { servicios: ServicioDelDia[] }) {
                           title={`Velatorio en ${s.lugar_velatorio}${desdeAyer ? " (comenzó ayer)" : ""}`}
                         >
                           <Box
+                            role="img"
                             sx={{
                               position: "absolute",
                               top: 5,
@@ -215,6 +216,7 @@ export function LineaDelDia({ servicios }: { servicios: ServicioDelDia[] }) {
                           title={`Traslado a las ${hora(s.traslado_at)}: equipo desde las ${hora(s.presentacion)} hasta las ${hora(s.fin)} aprox.`}
                         >
                           <Box
+                            role="img"
                             sx={{
                               position: "absolute",
                               top: 2,

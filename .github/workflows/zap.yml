@@ -1,0 +1,57 @@
+# Análisis dinámico (OWASP ZAP, modo pasivo) sobre la imagen de producción. Se ejecuta
+# cada semana y a mano; no bloquea los cambios. Falla ante reglas marcadas como FAIL
+name: Análisis dinámico
+
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: funeraria
+          POSTGRES_USER: funeraria
+          POSTGRES_PASSWORD: funeraria
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U funeraria" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar la interfaz dentro de la imagen
+        run: |
+          (cd frontend && npm ci && npm run build)
+          cp -r frontend/dist/. backend/web/
+          docker build -t funeraria-zap backend
+      - name: Levantar la aplicación con datos de demostración
+        run: |
+          docker run -d --name app --network host \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=production -e APP_DEBUG=false \
+            -e APP_URL=http://localhost:8080 -e FRONTEND_URL=http://localhost:8080 \
+            -e DB_CONNECTION=pgsql -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
+            -e DB_DATABASE=funeraria -e DB_USERNAME=funeraria -e DB_PASSWORD=funeraria \
+            -e SESSION_DRIVER=database -e SESSION_DOMAIN=localhost -e SESSION_SECURE_COOKIE=false \
+            -e SANCTUM_STATEFUL_DOMAINS=localhost:8080 -e CACHE_STORE=database -e QUEUE_CONNECTION=database \
+            -e MFA_OBLIGATORIO=false -e RUN_MIGRATIONS=true -e CARGAR_DEMO=true \
+            -e ARCHIVOS_DRIVER=local -e CATALOGO_DRIVER=local funeraria-zap
+          timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:8080/up; do sleep 2; done'
+      - name: OWASP ZAP (baseline)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -m 2 -r informe.html -I
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-zap
+          path: zap/informe.html
