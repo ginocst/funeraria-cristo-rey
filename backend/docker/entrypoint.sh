@@ -23,7 +23,8 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
   # Demostración: DemoSeeder no recarga nada si ya existen usuarios (solo agrega las donaciones
   # de demostración si no hay ninguna).
   if [ "${CARGAR_DEMO:-false}" = "true" ]; then
-    php artisan db:seed --class=Database\\Seeders\\DemoSeeder --force
+    # Un fallo de la demostración no debe impedir que la aplicación arranque
+    php artisan db:seed --class=Database\\Seeders\\DemoSeeder --force || echo "No se pudo cargar la demostración" >&2
   fi
 fi
 

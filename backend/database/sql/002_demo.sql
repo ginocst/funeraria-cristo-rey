@@ -458,10 +458,26 @@ INSERT INTO demo_mov
 SELECT 14, NULL, NULL, 'ajuste', -1, 'Libro dañado durante el traslado; se da de baja.', NULL, pg_temp.rel(-120), 1;
 
 -- Inventario inicial: lo necesario para terminar con el stock actual de cada producto.
-INSERT INTO demo_mov
-SELECT p.id, NULL, p.proveedor_id, 'ingreso', p.stock - COALESCE(SUM(m.cantidad), 0), 'Inventario inicial', 'Inventario ' || to_char(now() - interval '13 months', 'YYYY'),
-       (now() AT TIME ZONE 'UTC' - interval '13 months')::timestamp(0), 1
+-- El stock nunca puede quedar bajo cero en el historial. Los primeros días de un mes aún no hay
+-- salidas del mes en curso y las compras posteriores dejarían un saldo negativo: en ese caso el
+-- inventario inicial se sube lo necesario y un ajuste de cierre devuelve el stock actual.
+CREATE TEMP TABLE demo_ini AS
+SELECT p.id AS producto_id, p.proveedor_id,
+       p.stock - COALESCE(SUM(m.cantidad), 0) AS base,
+       GREATEST(p.stock - COALESCE(SUM(m.cantidad), 0),
+                (SELECT COALESCE(-MIN(t.acum), 0)
+                   FROM (SELECT SUM(x.cantidad) OVER (ORDER BY x.fecha, x.tipo DESC, x.solicitud_id NULLS FIRST ROWS UNBOUNDED PRECEDING) AS acum
+                           FROM demo_mov x WHERE x.producto_id = p.id) t)) AS inicial
   FROM productos p LEFT JOIN demo_mov m ON m.producto_id = p.id GROUP BY p.id, p.proveedor_id, p.stock;
+
+INSERT INTO demo_mov
+SELECT producto_id, NULL, proveedor_id, 'ingreso', inicial, 'Inventario inicial', 'Inventario ' || to_char(now() - interval '13 months', 'YYYY'),
+       (now() AT TIME ZONE 'UTC' - interval '13 months')::timestamp(0), 1
+  FROM demo_ini WHERE inicial <> 0;
+
+INSERT INTO demo_mov
+SELECT producto_id, NULL, NULL, 'ajuste', -(inicial - base), 'Conteo físico: diferencia de inventario', NULL, pg_temp.rel(-1), 1
+  FROM demo_ini WHERE inicial > base;
 
 INSERT INTO movimientos_stock (producto_id, solicitud_id, proveedor_id, tipo, cantidad, stock_resultante, motivo, documento, created_at, created_by, updated_at)
 SELECT producto_id, solicitud_id, proveedor_id, tipo, cantidad,
@@ -586,4 +602,4 @@ BEGIN
     END LOOP;
 END $$;
 
-DROP TABLE demo_hist, demo_nombres, demo_pagos, demo_mov, demo_compras, demo_aud;
+DROP TABLE demo_hist, demo_nombres, demo_pagos, demo_mov, demo_compras, demo_aud, demo_ini;
